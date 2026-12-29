@@ -10,8 +10,8 @@
 
 ## Status
 
-**Not playable yet.** The program is translated and the renderer's hooks are written; the first build for the console is
-in progress. The plan and what is known about the game are in [docs/plan.md](docs/plan.md).
+**Not playable yet.** The program is translated, the renderer's hooks are written and it builds; the first run on a console
+is next. The plan and what is known about the game are in [docs/plan.md](docs/plan.md).
 
 The targets are those of the parent port, DAO-NX (*Dragon Age: Origins*): a locked 30 fps, handheld at 540p upscaled to
 720p and docked at 720p upscaled to 1080p (FSR 1).

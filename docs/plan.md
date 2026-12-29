@@ -29,10 +29,12 @@ FSR at CPU 1785 / GPU 768 / RAM 1600 MHz.
 
 1. **Base and codegen**: DAO-NX's tree, DA2's manifest, overrides and options; the generator runs clean.
 2. **Direct3D map** for XDK 11775 (`tools/da2_d3d_map.py`): the functions, the device layout, the signatures, and the
-   hooks on them (below). Written; not run yet.
+   hooks on them (below). Compiled; not run yet.
 3. **Milestone 1**: an NRO that builds, boots and logs. The hooks are on (`DA2_RENUT_GAME_HOOKS`, default ON): the map was
-   ready before the first build, so DAO's step with the hooks off is skipped.
-4. **Shaders**: `out/shaders/dump/` through XenosRecomp, SPIRV-Cross and uam into the package beside the NRO.
+   ready before the first build, so DAO's step with the hooks off is skipped. **Built 2026-12-29** (no LTO, 41 MB); the
+   first run on a console is next.
+4. **Shaders**: `out/shaders/dump/` through XenosRecomp, SPIRV-Cross and uam into the package beside the NRO. **Done**: 409
+   shaders, 6,206 variants, none failed. The splash's two come from the console's `shader_capture/` after the first run.
 5. **Playable**: rendering faults, saves, Wwise, movies, the options menu.
 6. **Performance** to the targets, then DLC, then the release (source, forwarder and clock profile only).
 

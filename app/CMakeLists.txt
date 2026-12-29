@@ -300,8 +300,9 @@ if(REXGLUE_PLATFORM_SWITCH)
     set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/generated/default/sa2_register.cpp"
         APPEND PROPERTY COMPILE_OPTIONS -O0)
     set_source_files_properties(generated/default/sa2_register.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
-    # No ICON: libnx's default icon until DAO-NX has its own (never the game's artwork).
-    rexglue_switch_add_nro(sa2 NAME "Dragon Age II (DAO2-NX)" AUTHOR "DAO2-NX" VERSION "0.0.1")
+    # The icon is plain text made for this port (never the game's artwork).
+    rexglue_switch_add_nro(sa2 NAME "Dragon Age II (DAO2-NX)" AUTHOR "DAO2-NX" VERSION "0.0.1"
+        ICON "${CMAKE_CURRENT_SOURCE_DIR}/../forwarder/icon_da2.jpg")
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
