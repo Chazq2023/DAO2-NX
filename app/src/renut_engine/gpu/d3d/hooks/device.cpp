@@ -1465,16 +1465,16 @@ void Da2CreateDevice(PPCContext &ctx, uint8_t *base) {
       for (uint32_t i = 0; i < guard.bytes; ++i)
         hash = (hash ^ base[guard.address + i]) * 16777619u;
       if (hash != guard.fnv32) {
-        RGPU_ERROR("DAO XDK hook validation failed: {} at {:#010x}; expected {:08x}, got {:08x}", guard.name,
+        RGPU_ERROR("DA2 XDK hook validation failed: {} at {:#010x}; expected {:08x}, got {:08x}", guard.name,
                    guard.address, guard.fnv32, hash);
-        // DAO-NX: this executable is recompiled from Title Update 7 (v0.0.7.1). The loaded image only matches when the
-        // runtime applied the TU7 patch, i.e. default.xexp sits beside default.xex in the game folder.
-        RGPU_ERROR("This build needs Dragon Age: Origins Title Update 7: put the TU's default.xexp beside default.xex "
-                   "in the game folder (the log's 'XEX patch applied' line shows version 0.0.7.1)");
+        // This executable is recompiled from the title update (v0.0.3.2). The loaded image only matches when the
+        // runtime applied the title update's patch, i.e. default.xexp sits beside default.xex in the game folder.
+        RGPU_ERROR("This build needs Dragon Age II's title update: put its default.xexp beside default.xex "
+                   "in the game folder (the log's 'XEX patch applied' line shows version 0.0.3.2)");
         return false;
       }
     }
-    RGPU_INFO("DAO XDK 8276: all {} guest interface guards match", std::size(da2::kGuestCodeGuards));
+    RGPU_INFO("DA2 XDK 11775: all {} guest interface guards match", std::size(da2::kGuestCodeGuards));
     return true;
   }();
   if (!guest_code_matches) {

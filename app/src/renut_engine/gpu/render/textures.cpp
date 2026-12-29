@@ -42,7 +42,7 @@
 //  - with the cards on, every tiled texture they show written;
 //  - without them, every k_8 texture (the glyph cache's format), and a tiled texture once seen changing after its
 //    upload, until kWholeQuietChecks checks in a row find it unchanged (streamed textures go back to SampleHash).
-REXCVAR_DEFINE_BOOL(da2_renut_tiled_whole_hash, true, "DAO/Renderer",
+REXCVAR_DEFINE_BOOL(da2_renut_tiled_whole_hash, true, "DA2/Renderer",
                     "Tiled textures the CPU writes after their upload (k_8 ones, and any seen changing) are hashed "
                     "whole, so a small write between SampleHash's spans is uploaded")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);

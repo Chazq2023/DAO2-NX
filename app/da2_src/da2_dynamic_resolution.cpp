@@ -33,21 +33,21 @@
 
 #include "renut_engine/gpu/banjo_renut_tuning.h"
 
-REXCVAR_DEFINE_BOOL(da2_dynamic_resolution, false, "DAO/Renderer",
+REXCVAR_DEFINE_BOOL(da2_dynamic_resolution, false, "DA2/Renderer",
                     "Dynamic resolution (options menu): the scene's height drops a step, down to 480p handheld / 540p "
                     "docked, while the GPU cannot keep 30 fps, and goes back up to sa2_render_height_* when it can");
-REXCVAR_DEFINE_DOUBLE(da2_dynamic_down_ms, 32.0, "DAO/Renderer",
+REXCVAR_DEFINE_DOUBLE(da2_dynamic_down_ms, 32.0, "DA2/Renderer",
                       "Dynamic resolution: a step down when the GPU's time a frame stays above this (ms)");
-REXCVAR_DEFINE_DOUBLE(da2_dynamic_down_s, 0.5, "DAO/Renderer",
+REXCVAR_DEFINE_DOUBLE(da2_dynamic_down_s, 0.5, "DA2/Renderer",
                       "Dynamic resolution: how long the GPU's time must stay above da2_dynamic_down_ms (s)");
-REXCVAR_DEFINE_DOUBLE(da2_dynamic_up_ms, 30.5, "DAO/Renderer",
+REXCVAR_DEFINE_DOUBLE(da2_dynamic_up_ms, 30.5, "DA2/Renderer",
                       "Dynamic resolution: a step up when the GPU's time, as it would be one step higher, stays under "
                       "this (ms)");
-REXCVAR_DEFINE_DOUBLE(da2_dynamic_up_s, 2.0, "DAO/Renderer",
+REXCVAR_DEFINE_DOUBLE(da2_dynamic_up_s, 2.0, "DA2/Renderer",
                       "Dynamic resolution: how long the room for a step up must last (s)");
-REXCVAR_DEFINE_DOUBLE(da2_dynamic_hold_s, 5.0, "DAO/Renderer",
+REXCVAR_DEFINE_DOUBLE(da2_dynamic_hold_s, 5.0, "DA2/Renderer",
                       "Dynamic resolution: the least time after a change before a step up (s)");
-REXCVAR_DEFINE_DOUBLE(da2_dynamic_scaled_share, 0.7, "DAO/Renderer",
+REXCVAR_DEFINE_DOUBLE(da2_dynamic_scaled_share, 0.7, "DA2/Renderer",
                       "Dynamic resolution: the share of the GPU's time that grows with the scene's pixels (the guess "
                       "for a step up)");
 

@@ -1,11 +1,8 @@
-# ReXGlue recompilation manifest for Dragon Age: Origins (Xbox 360, title 454108C0, media 186A1115), default.xex
-# 0.0.0.1 + Title Update 7 default.xexp -> 0.0.7.1. The SDK applies the sibling default.xexp before translating.
+# ReXGlue recompilation manifest for Dragon Age II (Xbox 360, title 4541090B, media 14F3A730), default.xex 0.0.0.2 +
+# its title update's default.xexp -> 0.0.3.2. The SDK applies the sibling default.xexp before translating.
 #
-# The project keeps the name "sa2" (the prefix of the generated files): the CMake files and the renderer inherited
-# from Lazarus read those names.
-#
-# da2_overrides.toml collects DAO's own function entries and jump tables as codegen runs surface them; Lazarus's
-# overrides.toml / perf_overrides.toml are ME2 addresses and must not be included here.
+# The project keeps the name "sa2" (the prefix of the generated files): the CMake files and the renderer inherited from
+# DAO-NX and Lazarus read those names.
 
 [project]
 name = "sa2"
@@ -16,6 +13,6 @@ game_root = "../assets/game_root"
 file_path = "../assets/game_root/default.xex"
 out_directory_path = "generated/default"
 
-# DAO-NX (2026-12-28): the optimised codegen flavour (da2_codegen_flavor.toml; tools/post_codegen.py follows the
-# generator in tools/mac/codegen.sh).
+# da2_overrides.toml: function entries and jump tables static discovery missed. da2_codegen_flavor.toml: the generator's
+# optimisation options (tools/post_codegen.py follows the generator in tools/mac/codegen.sh).
 includes = ["da2_overrides.toml", "da2_codegen_flavor.toml"]

@@ -1,11 +1,11 @@
-// Dragon Age: Origins (Xbox 360, title 454108C0, TU7 0.0.7.1): application entry point.
+// Dragon Age II (Xbox 360, title 4541090B, title update 0.0.3.2): application entry point.
 //
-// From Lazarus's me2_main.cpp (Mass Effect 2 on Renut's Direct3D-level renderer, from mgr-nx-deko), without what was
+// From DAO-NX's dao_main.cpp, from Lazarus's me2_main.cpp (Mass Effect 2 on Renut's Direct3D-level renderer, from mgr-nx-deko), without what was
 // ME2's own: the ME1 import, the gyro rows, Wwise's thread priorities, the PC-only native PM4 renderer. The project is
 // still named "sa2" for the generated files (app/da2_manifest.toml).
 //
 // Milestone 1 (docs/plan.md): the renderer starts (deko3d on the Switch, its overlay and presenter work) but takes over
-// no guest function: RENUT_GAME_HOOKS=0 (app/CMakeLists.txt) until its hooks point at DAO's own Direct3D. The game runs
+// no guest function: RENUT_GAME_HOOKS=0 (app/CMakeLists.txt) until its hooks point at DA2's own Direct3D. The game runs
 // its own Direct3D against Renut's graphics system and is expected to stop at the first GPU fence; the log shows how far
 // it got.
 
@@ -48,13 +48,13 @@
 #include "sa2_pgo.h"
 #endif
 
-REXCVAR_DEFINE_BOOL(da2_shared_input, true, "DAO input", "Route all controllers to player 1 (the signed-in profile)")
+REXCVAR_DEFINE_BOOL(da2_shared_input, true, "DA2 input", "Route all controllers to player 1 (the signed-in profile)")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 
 #if REX_PLATFORM_SWITCH
 // Lazarus (from masseffect-cinnamon): K = the hottest guest thread alone on core K once it uses over 60 % of a core.
 // Off until DAO's threads have been profiled.
-REXCVAR_DEFINE_INT32(da2_exclusive_core, -1, "DAO",
+REXCVAR_DEFINE_INT32(da2_exclusive_core, -1, "DA2",
                      "Switch: K = game thread alone on core K; +20 = second-hottest guest thread at priority 0x2B; "
                      "+10 = light guest threads allowed on K; -1 = off")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
@@ -63,10 +63,10 @@ extern "C" void RexSwitchPerfExclusiveCore(int core);
 // Every game shader is prepared before the game starts (loaded, and compiled with uam when the DKSH cache next to the
 // NRO lacks it), so no draw compiles a shader during play. The screen shows the progress; with
 // da2_startup_prewarm_background the game starts at once and the shaders load on a background thread instead.
-REXCVAR_DEFINE_BOOL(da2_startup_prewarm, true, "DAO cache",
+REXCVAR_DEFINE_BOOL(da2_startup_prewarm, true, "DA2 cache",
                     "Show the shader preparation screen and prepare every game shader before the game starts")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-REXCVAR_DEFINE_BOOL(da2_startup_prewarm_background, false, "DAO cache",
+REXCVAR_DEFINE_BOOL(da2_startup_prewarm_background, false, "DA2 cache",
                     "Prepare the shaders on a background thread while the game runs, without the preparation screen")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 
@@ -96,7 +96,7 @@ class Da2ShaderPrewarmDialog final : public rex::ui::ImGuiDialog {
     const float width = io.DisplaySize.x * 0.76f;
     ImGui::SetCursorPos(ImVec2(io.DisplaySize.x * 0.12f, io.DisplaySize.y * 0.34f));
     ImGui::BeginGroup();
-    ImGui::TextColored(ImVec4(0.85f, 0.25f, 0.2f, 1), "DAO-NX");
+    ImGui::TextColored(ImVec4(0.85f, 0.25f, 0.2f, 1), "DAO2-NX");
     ImGui::Spacing();
     ImGui::TextUnformatted("PREPARING SHADERS");
     ImGui::Spacing();
@@ -161,8 +161,8 @@ class Da2App : public rex::ReXApp {
            // display's refreshes by banjo_display_sync). The game's own pacing reads the presentation interval at ME2's
            // device offset, which DAO's device need not share: its menus ran at 60 fps (run 18).
            "me2_fps_limit = 30\n"
-           // DAO's gameplay tonemaps stay final-pass starters when a menu or a save draws after the final pass (run 18).
-           "da2_renut_ui_sticky_starters = \"AF92E47DE49CDD63,111D84A75A5C3A56\"\n"
+           // da2_renut_ui_sticky_starters (the gameplay tonemaps' shader hashes): DAO's were AF92E47DE49CDD63 and
+           // 111D84A75A5C3A56; DA2's come from the first runs that draw.
            // cpu-fight-diag (2026-12-28): when the stack sampler is on (switch_profile_stacks, da2.toml), the three
            // busiest threads every 1 ms, and the game's file threads whatever their CPU: exact call trees
            // (logs/rex/rex_stacks.log) and enough samples inside each long frame (da2_frame_diag.cpp). Off, nothing.
@@ -172,7 +172,7 @@ class Da2App : public rex::ReXApp {
            // runnable but on a core only 91 %; the frame waits for it. It gets core 0 alone, the other guest threads
            // cores 1-2 (Renut's render thread is on core 1). The SDK's xthread.cpp, switch_main_core_thread.
            "switch_main_core_thread = \"Eclipse::Update\"\n"
-           // DAO's data is 6.5 GB, over FAT32's 4 GB file limit, so the console's single-file pack builder always
+           // The game's data is 6.4 GB, over FAT32's 4 GB file limit, so the console's single-file pack builder always
            // gives up, after 90 s of listing the folder (run 1, 2026-12-28). A split pack built on the computer
            // (tools/build_asset_pack.py --split-mb) is still mounted when present: asset_pack stays on.
            "asset_pack_build = false\n"
@@ -191,7 +191,7 @@ class Da2App : public rex::ReXApp {
 
   void OnPostInitLogging() override {
     sa2::enh::Resolve();
-    REXLOG_INFO("[da2] Dragon Age: Origins (454108C0, TU7) on Renut; game hooks {}; built {} {}",
+    REXLOG_INFO("[da2] Dragon Age II (4541090B, title update 0.0.3.2) on Renut; game hooks {}; built {} {}",
                 RENUT_GAME_HOOKS ? "on" : "OFF (milestone 1: no guest function taken over)", __DATE__, __TIME__);
 #if __has_include("da2_build_stamp.h")
 #include "da2_build_stamp.h"
@@ -318,7 +318,7 @@ class Da2App : public rex::ReXApp {
   std::optional<rex::PathConfig> OnFinalizePaths(const rex::PathConfig& defaults,
                                                  std::function<void(rex::PathConfig)> resume) override {
     if (banjo::renut_gpu::Active() && !renut::gpu::StartRenderer(app_context(), [this] { return imgui_drawer(); })) {
-      throw std::runtime_error("DAO: failed to start the Renut graphics backend");
+      throw std::runtime_error("DA2: failed to start the Renut graphics backend");
     }
     return ReXApp::OnFinalizePaths(defaults, std::move(resume));
   }

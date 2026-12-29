@@ -1,12 +1,12 @@
 #!/bin/bash
-# DAO-NX: everything from your own game files to a folder you copy onto the SD card, in one command (macOS).
+# DAO2-NX: everything from your own game files to a folder you copy onto the SD card, in one command (macOS).
 #
-#   bash tools/mac/build_all.sh --disc "Dragon Age - Origins.iso" --tu DragonAgeOrigins_TU7.zip [--dlc disc2.iso]
+#   bash tools/mac/build_all.sh --disc "Dragon Age II.iso" --tu DragonAgeII4541090B_TU3 [--dlc dlc]
 #
-#   --disc PATH   your Xbox 360 disc image (.iso) of Dragon Age: Origins (media ID 186A1115)
-#   --tu PATH     Title Update 7: the package itself (TU_12K2260_...), or a .zip or folder holding the packages of
+#   --disc PATH   your Xbox 360 disc image (.iso) of Dragon Age II (media ID 14F3A730)
+#   --tu PATH     the title update: the package itself (tu0000000N_00000000), or a .zip or folder with the packages of
 #                 several media IDs: the one matching your disc is picked
-#   --dlc PATH    optional: the Ultimate Edition's second disc (.iso), or a folder of your downloaded DLC packages
+#   --dlc PATH    optional: the folder of your downloaded DLC packages
 #   --jobs N      parallel compiles (default 6; each needs 1-2 GB of RAM)
 #   --fresh       redo the code generation and the shaders even when their output is already there
 #   --any-media   go on with a disc whose media ID is not the tested one (it will most likely not work)
@@ -17,14 +17,14 @@
 # (only what changed is compiled again). The first run takes about 2.5 hours.
 #
 # Output: out/release_sd/, the layout of the SD card's root (switch/da2-nx/: da2.nro, the shader files, game_root/
-# and, with --dlc, dao/ with Awakening and the DLC). On APFS its files are clones of the build's: no extra space.
+# and, with --dlc, da2/ with the DLC). On APFS its files are clones of the build's: no extra space.
 # Nothing in it may be shared: it is made from your game.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
 
 DISC="" TU="" DLC="" JOBS_ARG=6 FRESH=0 ANY_MEDIA=0 DRY=0
-TESTED_MEDIA=186A1115
+TESTED_MEDIA=14F3A730
 usage() { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -65,9 +65,9 @@ echo "   toolchain: OK ($DA2_TOOLCHAIN)"
 
 have_game() { [ -f assets/game_root/packages/core/data/shaders.erf ] && [ -f assets/game_root/default.xexp ]; }
 if ! have_game; then
-  [ -n "$DISC" ] || die "no game in assets/game_root yet: give --disc <your .iso> and --tu <Title Update 7>"
+  [ -n "$DISC" ] || die "no game in assets/game_root yet: give --disc <your .iso> and --tu <title update>"
   [ -f "$DISC" ] || die "--disc: $DISC not found"
-  [ -n "$TU" ] || die "--tu: Title Update 7 is needed (the package, or the .zip / folder with it)"
+  [ -n "$TU" ] || die "--tu: the title update is needed (the package, or the .zip / folder with it)"
   [ -e "$TU" ] || die "--tu: $TU not found"
 fi
 if [ -n "$DLC" ] && [ ! -e "$DLC" ]; then die "--dlc: $DLC not found"; fi
@@ -87,9 +87,9 @@ else run "fetching the renderer's libraries" python3 tools/fetch_app_thirdparty.
 step "2/9 your game (assets/game_root)"
 media_of() { python3 tools/extract_iso.py "$1" --info 2> /dev/null | awk -F': *' '/Media ID/ {print $2; exit}'; }
 if have_game; then
-  skip "assets/game_root holds the disc and Title Update 7"
+  skip "assets/game_root holds the disc and the title update"
 elif [ "$DRY" = 1 ]; then
-  echo "   would extract $DISC into assets/game_root and Title Update 7 on top of it"
+  echo "   would extract $DISC into assets/game_root and the title update on top of it"
 else
   mkdir -p assets/game_root out
   python3 tools/extract_iso.py "$DISC" --xex-only > out/extract_probe.log 2>&1 ||
@@ -99,14 +99,14 @@ else
   if [ "$MEDIA" != "$TESTED_MEDIA" ] && [ "$ANY_MEDIA" = 0 ]; then
     die "this disc's media ID is ${MEDIA:-unknown}; the port is built for $TESTED_MEDIA (README, \"Supported editions\"). --any-media goes on anyway."
   fi
-  # Title Update 7: the package for this media ID (STFS header: media ID at 0x354, title at 0x360, type at 0x344).
+  # The title update: the package for this media ID (STFS header: media ID at 0x354, title at 0x360, type at 0x344).
   TU_PKG=$(python3 - "$TU" "$MEDIA" "$ROOT/out/tu" <<'EOF'
 import os, struct, sys, zipfile
 src, media, work = sys.argv[1], int(sys.argv[2], 16), sys.argv[3]
 def fits(head):
     return (len(head) >= 0x364 and head[:4] in (b'LIVE', b'PIRS', b'CON ') and
             struct.unpack_from('>I', head, 0x344)[0] == 0x000B0000 and
-            struct.unpack_from('>I', head, 0x360)[0] == 0x454108C0 and
+            struct.unpack_from('>I', head, 0x360)[0] == 0x4541090B and
             struct.unpack_from('>I', head, 0x354)[0] == media)
 if zipfile.is_zipfile(src):
     z = zipfile.ZipFile(src)
@@ -129,9 +129,9 @@ else:
 sys.exit(1)
 EOF
 ) || die "no Title Update package for media ID $MEDIA in $TU"
-  echo "   Title Update 7 package: $(basename "$TU_PKG")"
+  echo "   title update package: $(basename "$TU_PKG")"
   run "extracting the disc (6.5 GB)" python3 tools/extract_iso.py "$DISC"
-  run "adding Title Update 7" python3 tools/stfs_extract.py "$TU_PKG" assets/game_root
+  run "adding title update" python3 tools/stfs_extract.py "$TU_PKG" assets/game_root
   have_game || die "assets/game_root is incomplete after the extraction"
 fi
 
@@ -166,9 +166,9 @@ run "DEV=0 build_switch.sh (log: out/nx-build.log)" env DEV=0 JOBS="$JOBS_ARG" b
 [ "$DRY" = 1 ] || [ -f out/sd/switch/da2-nx/da2.nro ] || die "no out/sd/switch/da2-nx/da2.nro after the build"
 
 # --- 7. DLC ----------------------------------------------------------------------------------------------------------
-step "7/9 Awakening and the DLC"
+step "7/9 the DLC"
 if [ -z "$DLC" ]; then
-  if [ -d out/dlc_sd/switch/da2-nx/dao/0000000000000000 ]; then skip "out/dlc_sd (from an earlier run)"
+  if [ -d out/dlc_sd/switch/da2-nx/da2/0000000000000000 ]; then skip "out/dlc_sd (from an earlier run)"
   else echo "   skipped (no --dlc)"; fi
 else
   run "preparing the DLC packages (log: out/dlc_store.log)" sh -c 'python3 -u tools/da2_dlc_store.py "$1" > out/dlc_store.log 2>&1 || { tail -20 out/dlc_store.log; exit 1; }; tail -1 out/dlc_store.log' _ "$DLC"
@@ -183,7 +183,7 @@ clone() {
   cp -cpR "$1" "$2" 2> /dev/null || cp -pR "$1" "$2"
 }
 if [ "$DRY" = 1 ]; then
-  echo "   would assemble $SD: da2.nro, deko3d_glsl.bin, deko3d_shaders.bin(.idx), game_root/, dao/ (DLC)"
+  echo "   would assemble $SD: da2.nro, deko3d_glsl.bin, deko3d_shaders.bin(.idx), game_root/, da2/ (DLC)"
 else
   rm -rf out/release_sd
   mkdir -p "$SD"
@@ -193,9 +193,9 @@ else
   done
   clone assets/game_root "$SD/game_root"
   rm -rf "$SD/game_root/\$SystemUpdate"
-  if [ -d out/dlc_sd/switch/da2-nx/dao/0000000000000000 ]; then
-    mkdir -p "$SD/dao"
-    clone out/dlc_sd/switch/da2-nx/dao/0000000000000000 "$SD/dao/0000000000000000"
+  if [ -d out/dlc_sd/switch/da2-nx/da2/0000000000000000 ]; then
+    mkdir -p "$SD/da2"
+    clone out/dlc_sd/switch/da2-nx/da2/0000000000000000 "$SD/da2/0000000000000000"
   fi
   echo "   $(du -sh out/release_sd | cut -f1) in $SD"
 fi

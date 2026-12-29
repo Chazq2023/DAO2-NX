@@ -108,7 +108,7 @@ REXCVAR_DEFINE_BOOL(me2_renut_ui_starter_check, true, "ME2/Renderer",
 // into its own small targets (the menu's blurred backdrop at 640x360, the save's 436x256 thumbnail). Each drop left the
 // HUD at the scene's resolution for 60, 120, 240... frames. Starters in this list are never dropped.
 REXCVAR_DECLARE(int32_t, da2_renut_shadow_quality);  // graphics_options.cpp
-REXCVAR_DEFINE_STRING(da2_renut_ui_sticky_starters, "", "DAO/Renderer",
+REXCVAR_DEFINE_STRING(da2_renut_ui_sticky_starters, "", "DA2/Renderer",
                       "Pixel shaders (hex hashes, comma-separated) that stay final-pass starters once learned, even "
                       "when the game draws into other targets after its final pass (menus, save thumbnails)")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);

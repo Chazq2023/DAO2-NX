@@ -36,8 +36,8 @@ REXCVAR_DEFINE_STRING(renut_shadow_resolution, "Resolution", "Nuts&Bolts/Graphic
 // frame, ~29 us a draw against run 25's ~25 us at 3/4: the pass costs per object drawn into it more than per pixel.
 // Latched at every Swap (LatchGraphicsOptionsLocked), so DAO's options menu (L+R+Minus) changes it while the game runs.
 // A number, not a string: the menu sets it on the UI thread while the render thread reads it.
-REXCVAR_DEFINE_INT32(da2_renut_shadow_quality, 0, "DAO/Renderer",
-                     "DAO's sun shadow map: 0 = normal (follows the render resolution); 1 = low, a quarter of the "
+REXCVAR_DEFINE_INT32(da2_renut_shadow_quality, 0, "DA2/Renderer",
+                     "The sun shadow map: 0 = normal (follows the render resolution); 1 = low, a quarter of the "
                      "console's size (fewer pixels to draw, softer edges)")
     .range(0, 1);
 

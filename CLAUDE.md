@@ -1,0 +1,36 @@
+# DAO2-NX
+
+Static recompilation of *Dragon Age II* (Xbox 360, title `4541090B`) for the Nintendo Switch. The plan, the facts about
+the game and the status are in [docs/plan.md](docs/plan.md). Folders and addresses of this computer are in
+`CLAUDE.local.md` (not committed).
+
+## Rules
+
+- **Nothing from the game is ever committed**: no game files, no generated C++, no converted shaders, no NRO.
+  `.gitignore` covers them; never force-add. Before every commit: `git add ...`, then `python3 tools/check_commit.py`,
+  which scans the staged content; before a push, `python3 tools/check_commit.py --tree HEAD`.
+- Nothing personal is committed either: no absolute home paths, e-mail or network addresses.
+- The extracted game goes to `assets/game_root/` (ignored).
+- The parent port is DAO-NX (Dragon Age: Origins), itself from Lazarus (Mass Effect 2). When code is taken from another
+  port, keep its GPL-3.0 and third-party notices. Do not take anything derived from another game.
+- **Only this repository is ever written to.** DAO-NX, Lazarus and the other reference repos are read-only: read and
+  copy from them, never change them or run tools inside them.
+- **Every new piece of work starts on a new branch** off `main` (`git switch -c <topic>`); never commit straight to
+  `main`. `main` only moves by merging a branch that builds. Merging and pushing are the user's decision.
+- One build at a time on this Mac (codegen, shaders, NRO). The build host is macOS, Intel.
+- Everything is built on the player's own computer; the Switch only runs the result. Nothing is compiled during play.
+
+## Names
+
+`da2_*` is this port's own code and settings. `sa2`, `mgr`, `me2` and `banjo` names come from the ports this one
+descends from and are kept (the generated files' prefix is `sa2`). Comments marked "DAO-NX (date)" describe Dragon Age:
+Origins: the addresses and numbers in them are not DA2's.
+
+## Tools
+
+- `python3 tools/xex_libs.py assets/game_root/default.xex`: XDK and import library versions from the XEX header.
+- `python3 tools/extract_iso.py <iso>` (`--list`, `--xex-only`, `--info`), `python3 tools/stfs_extract.py <package> <dir>`
+- `bash tools/mac/codegen.sh`: the program to C++ (`POST_CODEGEN=0`: without the optimisation steps)
+- `python3 tools/find_missed_entries.py --toml`: functions only a pointer reaches, as overrides
+- `python3 tools/da2_extract_shaders.py`: the disc's shaders into `out/shaders/dump/`
+- `bash tools/mac/build_switch.sh`: the NRO

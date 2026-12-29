@@ -94,7 +94,7 @@ REXCVAR_DEFINE_DOUBLE(me2_renut_occlusion_depth_bias_clamp, 2.0e-4, "ME2/Rendere
     .range(0.0, 1.0)
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 // DAO-NX (2026-12-29, round 31): render/pipeline.h kKeyNoExpAdjust, tools/deko3d_glsl_opt.py pass expspec.
-REXCVAR_DEFINE_BOOL(da2_deko3d_exp_spec, true, "DAO/Renderer",
+REXCVAR_DEFINE_BOOL(da2_deko3d_exp_spec, true, "DA2/Renderer",
                     "Draws whose textures have no exponent adjust (nearly all) get pixel shaders without the 2^adjust "
                     "scale of each fetch (constant 913 of the deko3d GLSL); off: the scale is read at every pixel")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);

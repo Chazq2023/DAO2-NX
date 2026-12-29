@@ -2,13 +2,13 @@
 """Extracts an Xbox 360 game disc image (.iso, XDVDFS) into a folder and prints the information of its default.xex.
 
 Pure Python 3.8+, no dependencies and no external extraction tool. Stage 1 of the build: the result,
-assets/game_root, is the game folder that app/sa2_manifest.toml and the console build read.
+assets/game_root, is the game folder that app/da2_manifest.toml and the console build read.
 
 Usage:
-    python3 tools/extract_iso.py "path/to/Dragon Age.iso"                 extract into assets/game_root
-    python3 tools/extract_iso.py "path/to/Dragon Age.iso" -o some/folder  extract somewhere else
-    python3 tools/extract_iso.py "path/to/Dragon Age.iso" --list          list the files, extract nothing
-    python3 tools/extract_iso.py "path/to/Dragon Age.iso" --xex-only      extract only default.xex
+    python3 tools/extract_iso.py "path/to/Dragon Age II.iso"                 extract into assets/game_root
+    python3 tools/extract_iso.py "path/to/Dragon Age II.iso" -o some/folder  extract somewhere else
+    python3 tools/extract_iso.py "path/to/Dragon Age II.iso" --list          list the files, extract nothing
+    python3 tools/extract_iso.py "path/to/Dragon Age II.iso" --xex-only      extract only default.xex
     python3 tools/extract_iso.py assets/game_root/default.xex --info       print the XEX header of an extracted game
 
 What it does:
@@ -29,8 +29,8 @@ import sys
 SECTOR = 2048
 XDVDFS_MAGIC = b"MICROSOFT*XBOX*MEDIA"
 ATTR_DIRECTORY = 0x10
-DA2_TITLE_ID = 0x454108C0         # Dragon Age: Origins (Xbox 360)
-DA2_TESTED_MEDIA_ID = 0x186A1115  # the disc this port is built and tested with (README, "Supported editions")
+DA2_TITLE_ID = 0x4541090B         # Dragon Age II (Xbox 360)
+DA2_TESTED_MEDIA_ID = 0x14F3A730  # the disc this port is built and tested with (README, "Supported editions")
 MAX_DIRECTORY_BYTES = 256 << 20     # a directory table larger than this is a damaged image
 
 # Offsets where the game partition starts, by disc type (the volume descriptor is 32 sectors further).
@@ -240,14 +240,14 @@ def print_xex_info(path):
 
     print()
     if title_id == DA2_TITLE_ID and media_id == DA2_TESTED_MEDIA_ID:
-        print("  >> Dragon Age: Origins (Xbox 360), media ID %08X: the disc this port is tested with. Good."
+        print("  >> Dragon Age II (Xbox 360), media ID %08X: the disc this port is tested with. Good."
               % media_id)
     elif title_id == DA2_TITLE_ID:
-        print("  >> Dragon Age: Origins (Xbox 360), but media ID %08X: the port is only tested with %08X and its"
-              " Title Update 7 package; this disc may not work (see the README, \"Supported editions\")."
+        print("  >> Dragon Age II (Xbox 360), but media ID %08X: the port is only tested with %08X and its"
+              " title update package; this disc may not work (see the README, \"Supported editions\")."
               % (media_id, DA2_TESTED_MEDIA_ID))
     elif title_id is not None:
-        print("  >> Note: this port is Dragon Age: Origins (Title ID %08X); this executable has %08X."
+        print("  >> Note: this port is Dragon Age II (Title ID %08X); this executable has %08X."
               % (DA2_TITLE_ID, title_id))
     print("The image base address and the entry point are the numbers the manifest and the overrides refer to.")
 

@@ -1,4 +1,4 @@
-# Dragon Age: Origins (Xbox 360, title 454108C0, TU7): static recompilation host application with Renut's
+# Dragon Age II (Xbox 360, title 4541090B, title update 0.0.3.2): static recompilation host application with Renut's
 # Direct3D-level renderer. From Lazarus (Mass Effect 2, me2-nx-deko, from mgr-nx-deko v0.2.2).
 #
 # Run tools/mac/codegen.sh first: it writes generated/ (including generated/rexglue.cmake) from your own default.xex.
@@ -36,12 +36,13 @@ if(TARGET sa2_codegen)
                 "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../tools/post_codegen.py")
 endif()
 
-# DAO-NX (2026-12-28): Renut's hooks take over DAO's own Direct3D (phase 5: tools/da2_d3d_map.py, da2_hook_map.h, the
+# DAO2-NX: OFF until DA2's own Direct3D (XDK 11775) is mapped: the hooks still name DAO's functions (XDK 8276).
+# Renut's hooks take over the game's own Direct3D (tools/da2_d3d_map.py, da2_hook_map.h, the
 # hooks in src/renut_engine/gpu/d3d/hooks). Off, the renderer runs (deko3d, overlay, presenter) without taking over any
 # guest function (src/renut_engine/gpu/banjo_renut_select.h), as milestone 1 did.
 # Only the renderer's object library and the app get it (below, after they exist), not the generated code: switching
 # it rebuilds the renderer alone.
-option(DA2_RENUT_GAME_HOOKS "Renut's Direct3D hooks take over the game's functions (DAO's hook map)" ON)
+option(DA2_RENUT_GAME_HOOKS "Renut's Direct3D hooks take over the game's functions (DA2's hook map)" OFF)
 
 set(MGR_SOURCES
     da2_src/da2_main.cpp
@@ -299,7 +300,7 @@ if(REXGLUE_PLATFORM_SWITCH)
         APPEND PROPERTY COMPILE_OPTIONS -O0)
     set_source_files_properties(generated/default/sa2_register.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
     # No ICON: libnx's default icon until DAO-NX has its own (never the game's artwork).
-    rexglue_switch_add_nro(sa2 NAME "Dragon Age: Origins (DAO-NX)" AUTHOR "DAO-NX" VERSION "0.0.1")
+    rexglue_switch_add_nro(sa2 NAME "Dragon Age II (DAO2-NX)" AUTHOR "DAO2-NX" VERSION "0.0.1")
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

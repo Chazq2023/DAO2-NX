@@ -64,8 +64,8 @@
 #include "me/sa2_render_mode.h"
 #include "renut_engine/gpu/banjo_renut_tuning.h"
 
-REXCVAR_DEFINE_BOOL(da2_show_fps, false, "DAO",
-                    "Show the frame rate and frame time in the top-right corner (DAO's options menu, L+R+Minus)");
+REXCVAR_DEFINE_BOOL(da2_show_fps, false, "DA2",
+                    "Show the frame rate and frame time in the top-right corner (the options menu, L+R+Minus)");
 
 REXCVAR_DECLARE(int32_t, da2_renut_shadow_quality);    // renut_engine/gpu/render/graphics_options.cpp
 REXCVAR_DECLARE(int32_t, sa2_render_height_handheld);  // me/sa2_render_mode.cpp
@@ -344,7 +344,7 @@ class OptionsDialog final : public rex::ui::ImGuiDialog {
     PushFont(font);
     first_frame_ = false;
 
-    ImGui::TextColored(ImVec4(0.85f, 0.25f, 0.2f, 1.0f), "DAO-NX");
+    ImGui::TextColored(ImVec4(0.85f, 0.25f, 0.2f, 1.0f), "DAO2-NX");
     ImGui::SameLine();
     ImGui::TextUnformatted("Options");
     ImGui::Separator();
@@ -539,7 +539,7 @@ void AddFonts(ImFontAtlas* atlas) {
 void Install(rex::ui::ImGuiDrawer* drawer, std::filesystem::path config_path) {
   g_drawer = drawer;
   g_config_path = std::move(config_path);
-  rex::ui::RegisterBind("bind_da2_options", "F8", "DAO options menu (L+R+Minus on the Switch)", [] { ToggleMenu(); });
+  rex::ui::RegisterBind("bind_da2_options", "F8", "DA2 options menu (L+R+Minus on the Switch)", [] { ToggleMenu(); });
   ShowFrameCounter(REXCVAR_GET(da2_show_fps));
   REXLOG_INFO("[da2-options] L+R+Minus opens the options menu; frame counter {}; saves to {}",
               REXCVAR_GET(da2_show_fps) ? "shown" : "hidden", g_config_path.string());

@@ -70,31 +70,31 @@
 #include "renut_engine/gpu/render/surfaces.h"
 #include "sa2_capture.h"  // g_sa2_game_frames: counted at each Swap
 
-REXCVAR_DEFINE_BOOL(da2_occlusion_queries, true, "DAO/Renderer",
+REXCVAR_DEFINE_BOOL(da2_occlusion_queries, true, "DA2/Renderer",
                     "Real occlusion queries for DAO's occlusion culling (host queries around the query's draws); off = "
                     "every occlusion query answers visible, as before gpu-occlusion")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-REXCVAR_DEFINE_INT32(da2_occlusion_wait_us, 2000, "DAO/Renderer",
+REXCVAR_DEFINE_INT32(da2_occlusion_wait_us, 2000, "DA2/Renderer",
                      "How long a waiting reader waits for the GPU result of an earlier frame's occlusion query before "
                      "it answers visible (us)")
     .range(0, 100000)
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-REXCVAR_DEFINE_INT32(da2_occlusion_frame_wait_us, 3000, "DAO/Renderer",
+REXCVAR_DEFINE_INT32(da2_occlusion_frame_wait_us, 3000, "DA2/Renderer",
                      "All waits for late occlusion results in one game frame together stay under this (us); past it a "
                      "late read answers visible")
     .range(0, 100000)
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 // Round 30 (2026-12-29): on, objects blinked (up to 88 older "hidden" answers a frame); the user, with it off in
 // da2.toml: "That change you made stopped the blinking". Off by default since.
-REXCVAR_DEFINE_BOOL(da2_occlusion_stale_hidden, false, "DAO/Renderer",
+REXCVAR_DEFINE_BOOL(da2_occlusion_stale_hidden, false, "DA2/Renderer",
                     "A late read whose query the GPU found hidden one issue earlier, when the frame's waits are used "
                     "up, answers hidden (that older answer) instead of visible (objects blink: off)")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-REXCVAR_DEFINE_BOOL(da2_occlusion_async, true, "DAO/Renderer",
+REXCVAR_DEFINE_BOOL(da2_occlusion_async, true, "DA2/Renderer",
                     "A reader that does not wait gets 'no result yet' (S_FALSE) while its query's GPU result is not "
                     "written, as on the console; off: 'visible' at once")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-REXCVAR_DEFINE_INT32(da2_occlusion_async_ms, 100, "DAO/Renderer",
+REXCVAR_DEFINE_INT32(da2_occlusion_async_ms, 100, "DA2/Renderer",
                      "After this long without a result for a query, a reader that does not wait gets 'visible' (ms)")
     .range(0, 5000)
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);

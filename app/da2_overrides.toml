@@ -1,0 +1,281 @@
+# Dragon Age II (title update, 0.0.3.2): ReXGlue codegen overrides.
+#
+#   [functions]       - entry points static discovery missed
+#   [[switch_tables]] - jump tables it could not resolve; these go last (a [functions] line after one belongs to it)
+
+[functions]
+
+# Codegen pass 1 (2026-12-29): frameless leaves with no .pdata entry, each right after the previous function's end and
+# reached only by one tail branch.
+"0x829897D0" = { name = "sub_829897D0" }  # b from 0x8298B004
+"0x82590710" = { name = "sub_82590710" }  # b from 0x8259164C
+"0x822BD0F0" = { name = "sub_822BD0F0" }  # b from 0x822C4D9C
+"0x82B302C8" = { name = "sub_82B302C8" }  # b from 0x82B340B4
+"0x824C4C50" = { name = "sub_824C4C50" }  # b from 0x824A8EC0
+
+# Reached only through a pointer (tools/find_missed_entries.py --toml, 2026-12-29: 211 vtable slots, 45 lis/addi
+# pointers). Without an entry of its own such a function is folded into the one before it, and the pointer call stops the
+# game with "Call to invalid or unregistered function" (DAO's runs 2 and 3 on the console).
+"0x82193918" = { name = "sub_82193918" }  # vtable: pointer at 0x82117274; folded into sub_821937B8
+"0x82194AF0" = { name = "sub_82194AF0" }  # lis: address built at 0x82194B88; folded into sub_821948D8
+"0x82195A70" = { name = "sub_82195A70" }  # lis: address built at 0x821959F0; folded into sub_82195990
+"0x821964D0" = { name = "sub_821964D0" }  # lis: address built at 0x82196490; folded into sub_821963B0
+"0x821B5250" = { name = "sub_821B5250" }  # vtable: pointer at 0x82D4157C; folded into sub_821B5130
+"0x821EDFF8" = { name = "sub_821EDFF8" }  # vtable: pointer at 0x8200952C; folded into sub_821EDFF0
+"0x821EF710" = { name = "sub_821EF710" }  # vtable: pointer at 0x82009934; folded into sub_821EF700
+"0x821F0920" = { name = "sub_821F0920" }  # vtable: pointer at 0x8201DA70; folded into sub_821F0908
+"0x821F8D18" = { name = "sub_821F8D18" }  # lis: address built at 0x822550A4; folded into sub_821F8C48
+"0x822AB8B0" = { name = "sub_822AB8B0" }  # vtable: pointer at 0x820133E4; folded into sub_822AB880
+"0x822B09C8" = { name = "sub_822B09C8" }  # vtable: pointer at 0x820157D0; folded into sub_822B09B0
+"0x82318CA0" = { name = "sub_82318CA0" }  # vtable: pointer at 0x8201735C; folded into sub_82318C88
+"0x82318CC0" = { name = "sub_82318CC0" }  # vtable: pointer at 0x82017374; folded into sub_82318C88
+"0x823AFE70" = { name = "sub_823AFE70" }  # vtable: pointer at 0x820219B0; folded into sub_823AFE18
+"0x823B3110" = { name = "sub_823B3110" }  # vtable: pointer at 0x82021DEC; folded into sub_823B30F8
+"0x823B3140" = { name = "sub_823B3140" }  # vtable: pointer at 0x82021DF4; folded into sub_823B3128
+"0x823B3170" = { name = "sub_823B3170" }  # vtable: pointer at 0x82021DFC; folded into sub_823B3158
+"0x823B31A0" = { name = "sub_823B31A0" }  # vtable: pointer at 0x82021E04; folded into sub_823B3188
+"0x823B31D0" = { name = "sub_823B31D0" }  # vtable: pointer at 0x82021E0C; folded into sub_823B31B8
+"0x823B3200" = { name = "sub_823B3200" }  # vtable: pointer at 0x82021E14; folded into sub_823B31E8
+"0x823B3230" = { name = "sub_823B3230" }  # vtable: pointer at 0x82021E1C; folded into sub_823B3218
+"0x823B3260" = { name = "sub_823B3260" }  # vtable: pointer at 0x82021E24; folded into sub_823B3248
+"0x823B3290" = { name = "sub_823B3290" }  # vtable: pointer at 0x82021E2C; folded into sub_823B3278
+"0x823B32C0" = { name = "sub_823B32C0" }  # vtable: pointer at 0x82021E34; folded into sub_823B32A8
+"0x823B32F0" = { name = "sub_823B32F0" }  # vtable: pointer at 0x82021E3C; folded into sub_823B32D8
+"0x823B3320" = { name = "sub_823B3320" }  # vtable: pointer at 0x82021E44; folded into sub_823B3308
+"0x823B3350" = { name = "sub_823B3350" }  # vtable: pointer at 0x82021E4C; folded into sub_823B3338
+"0x823B3380" = { name = "sub_823B3380" }  # vtable: pointer at 0x82021EDC; folded into sub_823B3368
+"0x823B33B0" = { name = "sub_823B33B0" }  # vtable: pointer at 0x82021E54; folded into sub_823B3398
+"0x823B33E0" = { name = "sub_823B33E0" }  # vtable: pointer at 0x82021E5C; folded into sub_823B33C8
+"0x823B3410" = { name = "sub_823B3410" }  # vtable: pointer at 0x82021EE4; folded into sub_823B33F8
+"0x823B3440" = { name = "sub_823B3440" }  # vtable: pointer at 0x82021E64; folded into sub_823B3428
+"0x823B3470" = { name = "sub_823B3470" }  # vtable: pointer at 0x82021E6C; folded into sub_823B3458
+"0x823B34A0" = { name = "sub_823B34A0" }  # vtable: pointer at 0x82021E74; folded into sub_823B3488
+"0x823B34D0" = { name = "sub_823B34D0" }  # vtable: pointer at 0x82021EEC; folded into sub_823B34B8
+"0x823B3500" = { name = "sub_823B3500" }  # vtable: pointer at 0x82021EF4; folded into sub_823B34E8
+"0x823B3530" = { name = "sub_823B3530" }  # vtable: pointer at 0x82021EFC; folded into sub_823B3518
+"0x823B3560" = { name = "sub_823B3560" }  # vtable: pointer at 0x82021EB8; folded into sub_823B3548
+"0x8241F978" = { name = "sub_8241F978" }  # vtable: pointer at 0x82027BCC; folded into sub_8241F958
+"0x8242E5A8" = { name = "sub_8242E5A8" }  # vtable: pointer at 0x8202A4FC; folded into sub_8242E5A0
+"0x8242EFA8" = { name = "sub_8242EFA8" }  # vtable: pointer at 0x820275CC; folded into sub_8242EF88
+"0x8242EFF0" = { name = "sub_8242EFF0" }  # vtable: pointer at 0x82027610; folded into sub_8242EFD0
+"0x8242F078" = { name = "sub_8242F078" }  # vtable: pointer at 0x82027614; folded into sub_8242F050
+"0x824ADE68" = { name = "sub_824ADE68" }  # vtable: pointer at 0x820330E8; folded into sub_824ADE48
+"0x824C6F78" = { name = "sub_824C6F78" }  # vtable: pointer at 0x820337A4; folded into sub_824C6ED0
+"0x825409A8" = { name = "sub_825409A8" }  # vtable: pointer at 0x8203C8E8; folded into sub_82540990
+"0x82543238" = { name = "sub_82543238" }  # vtable: pointer at 0x8203CAB4; folded into sub_82543228
+"0x825DD6B8" = { name = "sub_825DD6B8" }  # vtable: pointer at 0x8204177C; folded into sub_825DD6A0
+"0x825EAC70" = { name = "sub_825EAC70" }  # vtable: pointer at 0x820421B0; folded into sub_825EAC50
+"0x82613B48" = { name = "sub_82613B48" }  # vtable: pointer at 0x82043200; folded into sub_82613B40
+"0x826BB738" = { name = "sub_826BB738" }  # vtable: pointer at 0x820674F4; folded into sub_826BB520
+"0x826D8120" = { name = "sub_826D8120" }  # vtable: pointer at 0x8206C16C; folded into sub_826D80F8
+"0x826D8148" = { name = "sub_826D8148" }  # vtable: pointer at 0x8206C170; folded into sub_826D80F8
+"0x826D8170" = { name = "sub_826D8170" }  # vtable: pointer at 0x8206C174; folded into sub_826D80F8
+"0x826D8198" = { name = "sub_826D8198" }  # vtable: pointer at 0x8206C178; folded into sub_826D80F8
+"0x826D85B8" = { name = "sub_826D85B8" }  # vtable: pointer at 0x8206C1A8; folded into sub_826D8598
+"0x826D85D8" = { name = "sub_826D85D8" }  # lis: address built at 0x826E1834; folded into sub_826D8598
+"0x826D85E8" = { name = "sub_826D85E8" }  # lis: address built at 0x826E195C; folded into sub_826D8598
+"0x826D85F8" = { name = "sub_826D85F8" }  # lis: address built at 0x826E2154; folded into sub_826D8598
+"0x826D8608" = { name = "sub_826D8608" }  # lis: address built at 0x826E1BBC; folded into sub_826D8598
+"0x826D8618" = { name = "sub_826D8618" }  # lis: address built at 0x826E1F34; folded into sub_826D8598
+"0x826D8628" = { name = "sub_826D8628" }  # lis: address built at 0x826E1794; folded into sub_826D8598
+"0x826D8638" = { name = "sub_826D8638" }  # lis: address built at 0x826E21EC; folded into sub_826D8598
+"0x826D8648" = { name = "sub_826D8648" }  # lis: address built at 0x826E1F84; folded into sub_826D8598
+"0x826D8658" = { name = "sub_826D8658" }  # lis: address built at 0x826E17E4; folded into sub_826D8598
+"0x826D8668" = { name = "sub_826D8668" }  # lis: address built at 0x826E1C0C; folded into sub_826D8598
+"0x82756DD8" = { name = "sub_82756DD8" }  # lis: address built at 0x82757EFC; folded into sub_82756DC8
+"0x82756DE8" = { name = "sub_82756DE8" }  # lis: address built at 0x82757F08; folded into sub_82756DC8
+"0x82774098" = { name = "sub_82774098" }  # lis: address built at 0x8275FEB8; folded into sub_82773EB8
+"0x827A9AF8" = { name = "sub_827A9AF8" }  # lis: address built at 0x827C2C54; folded into sub_827A9990
+"0x8282EE80" = { name = "sub_8282EE80" }  # vtable: pointer at 0x82089D7C; folded into sub_8282EE30
+"0x82876538" = { name = "sub_82876538" }  # vtable: pointer at 0x8208F1E4; folded into sub_82876470
+"0x8288E700" = { name = "sub_8288E700" }  # vtable: pointer at 0x820974A8; folded into sub_8288E6E0
+"0x828A2790" = { name = "sub_828A2790" }  # vtable: pointer at 0x82098228; folded into sub_828A2780
+"0x828AAB60" = { name = "sub_828AAB60" }  # vtable: pointer at 0x82098658; folded into sub_828AAB50
+"0x828AAC80" = { name = "sub_828AAC80" }  # vtable: pointer at 0x820A1D9C; folded into sub_828AAC78
+"0x828BC570" = { name = "sub_828BC570" }  # vtable: pointer at 0x82098FB0; folded into sub_828BC558
+"0x828BC588" = { name = "sub_828BC588" }  # vtable: pointer at 0x82098F98; folded into sub_828BC558
+"0x828BC5A0" = { name = "sub_828BC5A0" }  # vtable: pointer at 0x82098FB4; folded into sub_828BC558
+"0x828BC5B8" = { name = "sub_828BC5B8" }  # vtable: pointer at 0x82098F9C; folded into sub_828BC558
+"0x828BC5D0" = { name = "sub_828BC5D0" }  # vtable: pointer at 0x82098FA0; folded into sub_828BC558
+"0x828BC5E8" = { name = "sub_828BC5E8" }  # vtable: pointer at 0x82098FA4; folded into sub_828BC558
+"0x828BC600" = { name = "sub_828BC600" }  # vtable: pointer at 0x82098FA8; folded into sub_828BC558
+"0x828BC618" = { name = "sub_828BC618" }  # vtable: pointer at 0x82098FAC; folded into sub_828BC558
+"0x828DBF40" = { name = "sub_828DBF40" }  # vtable: pointer at 0x8209D16C; folded into sub_828DBF38
+"0x828DF470" = { name = "sub_828DF470" }  # vtable: pointer at 0x8209D678; folded into sub_828DF458
+"0x828FCC50" = { name = "sub_828FCC50" }  # lis: address built at 0x828FCC88; folded into sub_828FCC28
+"0x828FF290" = { name = "sub_828FF290" }  # vtable: pointer at 0x8209E710; folded into sub_828FF1B8
+"0x82905070" = { name = "sub_82905070" }  # vtable: pointer at 0x8209E854; folded into sub_82905058
+"0x8292AF38" = { name = "sub_8292AF38" }  # vtable: pointer at 0x8209F7B4; folded into sub_8292AF20
+"0x8292AFF8" = { name = "sub_8292AFF8" }  # vtable: pointer at 0x8209F7BC; folded into sub_8292AFE0
+"0x8292B010" = { name = "sub_8292B010" }  # vtable: pointer at 0x8209F7C0; folded into sub_8292AFE0
+"0x82949810" = { name = "sub_82949810" }  # vtable: pointer at 0x820A0B40; folded into sub_82949808
+"0x82980A30" = { name = "sub_82980A30" }  # vtable: pointer at 0x820A48D8; folded into sub_82980A28
+"0x82985E98" = { name = "sub_82985E98" }  # vtable: pointer at 0x820A4B04; folded into sub_82985648
+"0x829ABE00" = { name = "sub_829ABE00" }  # vtable: pointer at 0x820A56E4; folded into sub_829ABDE0
+"0x829FA3B8" = { name = "sub_829FA3B8" }  # vtable: pointer at 0x820A6DE0; folded into sub_829FA3B0
+"0x82A0DB48" = { name = "sub_82A0DB48" }  # vtable: pointer at 0x820A75A0; folded into sub_82A0DB38
+"0x82A42B38" = { name = "sub_82A42B38" }  # vtable: pointer at 0x820A9A34; folded into sub_82A42B30
+"0x82A459E8" = { name = "sub_82A459E8" }  # vtable: pointer at 0x820A9C0C; folded into sub_82A459E0
+"0x82A66E54" = { name = "sub_82A66E54" }  # lis: address built at 0x82A66E44; folded into sub_82A66E30
+"0x82A70788" = { name = "sub_82A70788" }  # vtable: pointer at 0x820D0020; folded into sub_82A70770
+"0x82A77670" = { name = "sub_82A77670" }  # vtable: pointer at 0x820CA22C; folded into sub_82A77640
+"0x82A776A0" = { name = "sub_82A776A0" }  # vtable: pointer at 0x820CA228; folded into sub_82A77640
+"0x82A77740" = { name = "sub_82A77740" }  # vtable: pointer at 0x820CA220; folded into sub_82A77710
+"0x82A77770" = { name = "sub_82A77770" }  # vtable: pointer at 0x820CA21C; folded into sub_82A77710
+"0x82A777A0" = { name = "sub_82A777A0" }  # vtable: pointer at 0x820CA218; folded into sub_82A77710
+"0x82A77850" = { name = "sub_82A77850" }  # vtable: pointer at 0x820CA1F8; folded into sub_82A77820
+"0x82A78190" = { name = "sub_82A78190" }  # vtable: pointer at 0x820CA32C; folded into sub_82A78168
+"0x82A90E18" = { name = "sub_82A90E18" }  # vtable: pointer at 0x820CF4A0; folded into sub_82A90E00
+"0x82A90F78" = { name = "sub_82A90F78" }  # lis: address built at 0x82A93614; folded into sub_82A90F68
+"0x82A90F88" = { name = "sub_82A90F88" }  # lis: address built at 0x82A952A8; folded into sub_82A90F68
+"0x82A90F98" = { name = "sub_82A90F98" }  # lis: address built at 0x82A94204; folded into sub_82A90F68
+"0x82A90FA8" = { name = "sub_82A90FA8" }  # lis: address built at 0x82A92CD0; folded into sub_82A90F68
+"0x82A90FB8" = { name = "sub_82A90FB8" }  # lis: address built at 0x82A92F3C; folded into sub_82A90F68
+"0x82A90FC8" = { name = "sub_82A90FC8" }  # lis: address built at 0x82A930E8; folded into sub_82A90F68
+"0x82A90FD8" = { name = "sub_82A90FD8" }  # lis: address built at 0x82A95598; folded into sub_82A90F68
+"0x82A90FE8" = { name = "sub_82A90FE8" }  # lis: address built at 0x82A96168; folded into sub_82A90F68
+"0x82A90FF8" = { name = "sub_82A90FF8" }  # lis: address built at 0x82A92AA4; folded into sub_82A90F68
+"0x82A91008" = { name = "sub_82A91008" }  # lis: address built at 0x82A95340; folded into sub_82A90F68
+"0x82A91018" = { name = "sub_82A91018" }  # lis: address built at 0x82A92DB8; folded into sub_82A90F68
+"0x82A91028" = { name = "sub_82A91028" }  # lis: address built at 0x82A93388; folded into sub_82A90F68
+"0x82A91038" = { name = "sub_82A91038" }  # lis: address built at 0x82A95E7C; folded into sub_82A90F68
+"0x82A91048" = { name = "sub_82A91048" }  # lis: address built at 0x82A942D0; folded into sub_82A90F68
+"0x82A91058" = { name = "sub_82A91058" }  # lis: address built at 0x82A75938; folded into sub_82A90F68
+"0x82A91068" = { name = "sub_82A91068" }  # lis: address built at 0x82A95670; folded into sub_82A90F68
+"0x82A91078" = { name = "sub_82A91078" }  # lis: address built at 0x82A94A5C; folded into sub_82A90F68
+"0x82A91088" = { name = "sub_82A91088" }  # lis: address built at 0x82A92BC8; folded into sub_82A90F68
+"0x82A91098" = { name = "sub_82A91098" }  # lis: address built at 0x82A936EC; folded into sub_82A90F68
+"0x82A910A8" = { name = "sub_82A910A8" }  # lis: address built at 0x82A93508; folded into sub_82A90F68
+"0x82A910B8" = { name = "sub_82A910B8" }  # lis: address built at 0x82A96744; folded into sub_82A90F68
+"0x82A910C8" = { name = "sub_82A910C8" }  # lis: address built at 0x82A951AC; folded into sub_82A90F68
+"0x82A92A30" = { name = "sub_82A92A30" }  # vtable: pointer at 0x820CF65C; folded into sub_82A92A20
+"0x82A94948" = { name = "sub_82A94948" }  # vtable: pointer at 0x820CFDD4; folded into sub_82A94930
+"0x82AB4050" = { name = "sub_82AB4050" }  # vtable: pointer at 0x820D1548; folded into sub_82AB4040
+"0x82B00948" = { name = "sub_82B00948" }  # lis: address built at 0x82B03B9C; folded into sub_82B00928
+"0x82B00978" = { name = "sub_82B00978" }  # lis: address built at 0x82B03B98; folded into sub_82B00928
+"0x82B00D30" = { name = "sub_82B00D30" }  # vtable: pointer at 0x820D5FE0; folded into sub_82B00D20
+"0x82B00D90" = { name = "sub_82B00D90" }  # vtable: pointer at 0x820D6000; folded into sub_82B00D80
+"0x82B00DC0" = { name = "sub_82B00DC0" }  # vtable: pointer at 0x820D6010; folded into sub_82B00DB8
+"0x82B00DE8" = { name = "sub_82B00DE8" }  # vtable: pointer at 0x820D6038; folded into sub_82B00DE0
+"0x82B00DF0" = { name = "sub_82B00DF0" }  # vtable: pointer at 0x820D603C; folded into sub_82B00DE0
+"0x82B00DF8" = { name = "sub_82B00DF8" }  # vtable: pointer at 0x820D6040; folded into sub_82B00DE0
+"0x82B00E08" = { name = "sub_82B00E08" }  # vtable: pointer at 0x820D6044; folded into sub_82B00DE0
+"0x82B00E18" = { name = "sub_82B00E18" }  # vtable: pointer at 0x820D6048; folded into sub_82B00DE0
+"0x82B00E28" = { name = "sub_82B00E28" }  # vtable: pointer at 0x820D604C; folded into sub_82B00DE0
+"0x82B00E38" = { name = "sub_82B00E38" }  # vtable: pointer at 0x820D6050; folded into sub_82B00DE0
+"0x82B00E48" = { name = "sub_82B00E48" }  # vtable: pointer at 0x820D6054; folded into sub_82B00DE0
+"0x82B00E58" = { name = "sub_82B00E58" }  # vtable: pointer at 0x820D6058; folded into sub_82B00DE0
+"0x82B00E68" = { name = "sub_82B00E68" }  # vtable: pointer at 0x820D605C; folded into sub_82B00DE0
+"0x82B00E78" = { name = "sub_82B00E78" }  # vtable: pointer at 0x820D6060; folded into sub_82B00DE0
+"0x82B00EB8" = { name = "sub_82B00EB8" }  # vtable: pointer at 0x820D6074; folded into sub_82B00EB0
+"0x82B00EC0" = { name = "sub_82B00EC0" }  # vtable: pointer at 0x820D6078; folded into sub_82B00EB0
+"0x82B00EC8" = { name = "sub_82B00EC8" }  # vtable: pointer at 0x820D607C; folded into sub_82B00EB0
+"0x82B00ED0" = { name = "sub_82B00ED0" }  # vtable: pointer at 0x820D6080; folded into sub_82B00EB0
+"0x82B00EF8" = { name = "sub_82B00EF8" }  # vtable: pointer at 0x820D6094; folded into sub_82B00EF0
+"0x82B00F48" = { name = "sub_82B00F48" }  # vtable: pointer at 0x820D60A4; folded into sub_82B00F28
+"0x82B00F60" = { name = "sub_82B00F60" }  # vtable: pointer at 0x820D60A8; folded into sub_82B00F28
+"0x82B00F98" = { name = "sub_82B00F98" }  # vtable: pointer at 0x820D60B0; folded into sub_82B00F80
+"0x82B00FC8" = { name = "sub_82B00FC8" }  # vtable: pointer at 0x820D60B8; folded into sub_82B00FB0
+"0x82B00FE0" = { name = "sub_82B00FE0" }  # vtable: pointer at 0x820D60BC; folded into sub_82B00FB0
+"0x82B00FF8" = { name = "sub_82B00FF8" }  # vtable: pointer at 0x820D60C0; folded into sub_82B00FB0
+"0x82B01030" = { name = "sub_82B01030" }  # vtable: pointer at 0x820D60C8; folded into sub_82B01018
+"0x82B01048" = { name = "sub_82B01048" }  # vtable: pointer at 0x820D60CC; folded into sub_82B01018
+"0x82B010F8" = { name = "sub_82B010F8" }  # vtable: pointer at 0x820D60E0; folded into sub_82B010D8
+"0x82B237D0" = { name = "sub_82B237D0" }  # vtable: pointer at 0x820D8BFC; folded into sub_82B237C0
+"0x82B6BC90" = { name = "sub_82B6BC90" }  # vtable: pointer at 0x820E477C; folded into sub_82B6BC88
+"0x82B6C650" = { name = "sub_82B6C650" }  # vtable: pointer at 0x820E494C; folded into sub_82B6C648
+"0x82B6C658" = { name = "sub_82B6C658" }  # vtable: pointer at 0x820E4750; folded into sub_82B6C648
+"0x82B6CC88" = { name = "sub_82B6CC88" }  # vtable: pointer at 0x820E4960; folded into sub_82B6CC80
+"0x82B85630" = { name = "sub_82B85630" }  # vtable: pointer at 0x820E4FA0; folded into sub_82B85628
+"0x82B85638" = { name = "sub_82B85638" }  # vtable: pointer at 0x820E4FAC; folded into sub_82B85628
+"0x82B85640" = { name = "sub_82B85640" }  # vtable: pointer at 0x820E5120; folded into sub_82B85628
+"0x82B883B0" = { name = "sub_82B883B0" }  # lis: address built at 0x82B8A2CC; folded into sub_82B883A0
+"0x82B888D8" = { name = "sub_82B888D8" }  # vtable: pointer at 0x820E554C; folded into sub_82B888C0
+"0x82B888F0" = { name = "sub_82B888F0" }  # vtable: pointer at 0x820E5558; folded into sub_82B888C0
+"0x82B88908" = { name = "sub_82B88908" }  # vtable: pointer at 0x820E5550; folded into sub_82B888C0
+"0x82B88920" = { name = "sub_82B88920" }  # vtable: pointer at 0x820E5554; folded into sub_82B888C0
+"0x82B88938" = { name = "sub_82B88938" }  # vtable: pointer at 0x820E54D8; folded into sub_82B888C0
+"0x82BA7D88" = { name = "sub_82BA7D88" }  # vtable: pointer at 0x820E88FC; folded into sub_82BA7D70
+"0x82BA82A8" = { name = "sub_82BA82A8" }  # vtable: pointer at 0x820E8928; folded into sub_82BA8298
+"0x82BB5330" = { name = "sub_82BB5330" }  # vtable: pointer at 0x820E9444; folded into sub_82BB5320
+"0x82BC2388" = { name = "sub_82BC2388" }  # vtable: pointer at 0x820EA444; folded into sub_82BC2378
+"0x82BC8DB0" = { name = "sub_82BC8DB0" }  # vtable: pointer at 0x820EB400; folded into sub_82BC8D78
+"0x82BC8E10" = { name = "sub_82BC8E10" }  # vtable: pointer at 0x820EB408; folded into sub_82BC8DD8
+"0x82BCC2F8" = { name = "sub_82BCC2F8" }  # vtable: pointer at 0x820EBA08; folded into sub_82BCC2C0
+"0x82BCE358" = { name = "sub_82BCE358" }  # vtable: pointer at 0x820EBCC0; folded into sub_82BCE338
+"0x82BCE378" = { name = "sub_82BCE378" }  # vtable: pointer at 0x820EBCC4; folded into sub_82BCE338
+"0x82BCE4C0" = { name = "sub_82BCE4C0" }  # vtable: pointer at 0x820EBCDC; folded into sub_82BCE490
+"0x82BCE4F0" = { name = "sub_82BCE4F0" }  # vtable: pointer at 0x820EBCE0; folded into sub_82BCE490
+"0x82BCE520" = { name = "sub_82BCE520" }  # vtable: pointer at 0x820EBC40; folded into sub_82BCE490
+"0x82BEB898" = { name = "sub_82BEB898" }  # vtable: pointer at 0x820EC994; folded into sub_82BEB7B0
+"0x82C05878" = { name = "sub_82C05878" }  # vtable: pointer at 0x820ECC98; folded into sub_82C05848
+"0x82C202C8" = { name = "sub_82C202C8" }  # vtable: pointer at 0x820ED768; folded into sub_82C202C0
+"0x82C226D8" = { name = "sub_82C226D8" }  # vtable: pointer at 0x820ED84C; folded into sub_82C226D0
+"0x82C226E0" = { name = "sub_82C226E0" }  # vtable: pointer at 0x820ED854; folded into sub_82C226D0
+"0x82C226F0" = { name = "sub_82C226F0" }  # vtable: pointer at 0x820ED828; folded into sub_82C226E8
+"0x82C226F8" = { name = "sub_82C226F8" }  # vtable: pointer at 0x820ED808; folded into sub_82C226E8
+"0x82C28630" = { name = "sub_82C28630" }  # vtable: pointer at 0x820ED80C; folded into sub_82C28628
+"0x82C28638" = { name = "sub_82C28638" }  # vtable: pointer at 0x820ED830; folded into sub_82C28628
+"0x82C28640" = { name = "sub_82C28640" }  # vtable: pointer at 0x820EDC64; folded into sub_82C28628
+"0x82C28650" = { name = "sub_82C28650" }  # vtable: pointer at 0x820ED850; folded into sub_82C28648
+"0x82C28658" = { name = "sub_82C28658" }  # vtable: pointer at 0x820ED824; folded into sub_82C28648
+"0x82C28660" = { name = "sub_82C28660" }  # vtable: pointer at 0x820ED81C; folded into sub_82C28648
+"0x82C28668" = { name = "sub_82C28668" }  # vtable: pointer at 0x820ED848; folded into sub_82C28648
+"0x82C288F8" = { name = "sub_82C288F8" }  # vtable: pointer at 0x820ED814; folded into sub_82C288F0
+"0x82C28900" = { name = "sub_82C28900" }  # vtable: pointer at 0x820EDD24; folded into sub_82C288F0
+"0x82C28910" = { name = "sub_82C28910" }  # vtable: pointer at 0x820ED810; folded into sub_82C28908
+"0x82C28918" = { name = "sub_82C28918" }  # vtable: pointer at 0x820EDC48; folded into sub_82C28908
+"0x82C28920" = { name = "sub_82C28920" }  # vtable: pointer at 0x820EDC18; folded into sub_82C28908
+"0x82C28928" = { name = "sub_82C28928" }  # vtable: pointer at 0x820ED818; folded into sub_82C28908
+"0x82C28F00" = { name = "sub_82C28F00" }  # vtable: pointer at 0x820EDDFC; folded into sub_82C28EE8
+"0x82C29B30" = { name = "sub_82C29B30" }  # vtable: pointer at 0x820EDD90; folded into sub_82C29B28
+"0x82C2A880" = { name = "sub_82C2A880" }  # vtable: pointer at 0x820EDE54; folded into sub_82C2A878
+"0x82C2D610" = { name = "sub_82C2D610" }  # vtable: pointer at 0x820EE028; folded into sub_82C2D558
+"0x82C3C630" = { name = "sub_82C3C630" }  # vtable: pointer at 0x820F1E2C; folded into sub_82C3C620
+"0x82C6D618" = { name = "sub_82C6D618" }  # vtable: pointer at 0x8210E88C; folded into sub_82C6D5E8
+"0x82C8FD08" = { name = "sub_82C8FD08" }  # vtable: pointer at 0x8210F5D0; folded into sub_82C8FD00
+"0x82C8FD10" = { name = "sub_82C8FD10" }  # vtable: pointer at 0x8210F5D4; folded into sub_82C8FD00
+"0x82C8FD18" = { name = "sub_82C8FD18" }  # vtable: pointer at 0x8209D604; folded into sub_82C8FD00
+"0x82CF4298" = { name = "sub_82CF4298" }  # vtable: pointer at 0x82D11548; folded into sub_82CF4280
+"0x82CF42B0" = { name = "sub_82CF42B0" }  # vtable: pointer at 0x82D1154C; folded into sub_82CF4280
+"0x82CF42C8" = { name = "sub_82CF42C8" }  # vtable: pointer at 0x82D11550; folded into sub_82CF4280
+"0x82CF42E0" = { name = "sub_82CF42E0" }  # vtable: pointer at 0x82D11554; folded into sub_82CF4280
+"0x82CF42F8" = { name = "sub_82CF42F8" }  # vtable: pointer at 0x82D11558; folded into sub_82CF4280
+"0x82CF4310" = { name = "sub_82CF4310" }  # vtable: pointer at 0x82D1155C; folded into sub_82CF4280
+"0x82CF4328" = { name = "sub_82CF4328" }  # vtable: pointer at 0x82D11560; folded into sub_82CF4280
+"0x82CF4340" = { name = "sub_82CF4340" }  # vtable: pointer at 0x82D11564; folded into sub_82CF4280
+"0x82CF4358" = { name = "sub_82CF4358" }  # vtable: pointer at 0x82D11568; folded into sub_82CF4280
+"0x82CF4370" = { name = "sub_82CF4370" }  # vtable: pointer at 0x82D1156C; folded into sub_82CF4280
+"0x82CF4388" = { name = "sub_82CF4388" }  # vtable: pointer at 0x82D11570; folded into sub_82CF4280
+"0x82CF43A0" = { name = "sub_82CF43A0" }  # vtable: pointer at 0x82D11574; folded into sub_82CF4280
+"0x82CF43B8" = { name = "sub_82CF43B8" }  # vtable: pointer at 0x82D11578; folded into sub_82CF4280
+"0x82CF43D0" = { name = "sub_82CF43D0" }  # vtable: pointer at 0x82D1157C; folded into sub_82CF4280
+"0x82CF43E8" = { name = "sub_82CF43E8" }  # vtable: pointer at 0x82D11580; folded into sub_82CF4280
+"0x82CF4400" = { name = "sub_82CF4400" }  # vtable: pointer at 0x82D11584; folded into sub_82CF4280
+"0x82CF4418" = { name = "sub_82CF4418" }  # vtable: pointer at 0x82D11588; folded into sub_82CF4280
+"0x82CF4430" = { name = "sub_82CF4430" }  # vtable: pointer at 0x82D1158C; folded into sub_82CF4280
+"0x82CF4448" = { name = "sub_82CF4448" }  # vtable: pointer at 0x82D11590; folded into sub_82CF4280
+"0x82CF4460" = { name = "sub_82CF4460" }  # vtable: pointer at 0x82D11594; folded into sub_82CF4280
+"0x82CF4478" = { name = "sub_82CF4478" }  # vtable: pointer at 0x82D11598; folded into sub_82CF4280
+"0x82CF4490" = { name = "sub_82CF4490" }  # vtable: pointer at 0x82D1159C; folded into sub_82CF4280
+"0x82CF44A8" = { name = "sub_82CF44A8" }  # vtable: pointer at 0x82D115A0; folded into sub_82CF4280
+"0x82CF44C0" = { name = "sub_82CF44C0" }  # vtable: pointer at 0x82D115A4; folded into sub_82CF4280
+"0x82CF44D8" = { name = "sub_82CF44D8" }  # vtable: pointer at 0x82D115A8; folded into sub_82CF4280
+"0x82CF44F0" = { name = "sub_82CF44F0" }  # vtable: pointer at 0x82D115AC; folded into sub_82CF4280
+"0x82CF4598" = { name = "sub_82CF4598" }  # vtable: pointer at 0x82D115BC; folded into sub_82CF4580
+"0x82CF45B0" = { name = "sub_82CF45B0" }  # vtable: pointer at 0x82D115C0; folded into sub_82CF4580
+"0x82CF45C8" = { name = "sub_82CF45C8" }  # vtable: pointer at 0x82D115C4; folded into sub_82CF4580
+"0x82CF45E0" = { name = "sub_82CF45E0" }  # vtable: pointer at 0x82D115C8; folded into sub_82CF4580
+"0x82CF45F8" = { name = "sub_82CF45F8" }  # vtable: pointer at 0x82D115CC; folded into sub_82CF4580
+"0x82CF4610" = { name = "sub_82CF4610" }  # vtable: pointer at 0x82D115D0; folded into sub_82CF4580
+"0x82CF4628" = { name = "sub_82CF4628" }  # vtable: pointer at 0x82D115D4; folded into sub_82CF4580
+"0x82CF4640" = { name = "sub_82CF4640" }  # vtable: pointer at 0x82D115D8; folded into sub_82CF4580
+"0x82CF4658" = { name = "sub_82CF4658" }  # vtable: pointer at 0x82D115DC; folded into sub_82CF4580
+"0x82CF4670" = { name = "sub_82CF4670" }  # vtable: pointer at 0x82D115E0; folded into sub_82CF4580
+
+# sub_821AA388 (the C runtime's time formatting): a byte table at 0x821184D0 with 10 entries and no bounds check. Every
+# direct caller passes a constant 0-9; the generator read on past the table's end, into the next function's code.
+[[switch_tables]]
+address = 0x821AA3C0
+register = 5
+labels = [0x821AA3C4, 0x821AA41C, 0x821AA62C, 0x821AA634, 0x821AA4B8, 0x821AA514, 0x821AA5B4, 0x821AA5D8, 0x821AA5FC, 0x821AA618]

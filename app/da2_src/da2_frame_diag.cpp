@@ -37,7 +37,7 @@ extern "C" void RexSwitchPerfHitch(uint64_t start, uint64_t end);
 extern "C" void RexIoTotals(uint64_t *reads, uint64_t *bytes, uint64_t *us_reads, uint64_t *opens, uint64_t *us_opens);
 extern std::atomic<uint64_t> g_sa2_game_frames;  // src/sa2_capture.cpp: counted at each Swap
 
-REXCVAR_DEFINE_INT32(da2_diag_spike_ms, 45, "DAO/Diagnostics",
+REXCVAR_DEFINE_INT32(da2_diag_spike_ms, 45, "DA2/Diagnostics",
                      "A frame at least this long (Swap to Swap) gets a [spike] line and, on the Switch, goes to the "
                      "stack sampler's \"during the hitches\" section; 0 = off (the [frames] line stays)")
     .range(0, 100000)

@@ -100,14 +100,14 @@ REXCVAR_DEFINE_INT32(banjo_renut_diag_draw_log_s, 0, "Banjo/Renut",
 // ORed into mgr_renut_diag_raster_override: 0 as the game sets it, 1 colour draws' depth func ALWAYS (32), 2 no culling
 // (2), 3 no depth test and no culling (1 | 2). da2_diag_draw_log_every_s: banjo_renut_diag_draw_log_s's capture again
 // every this many seconds, one frame each (0: once, two frames).
-REXCVAR_DEFINE_BOOL(da2_diag_raster_cycle, false, "DAO/Diagnostics",
+REXCVAR_DEFINE_BOOL(da2_diag_raster_cycle, false, "DA2/Diagnostics",
                     "L+R+Minus steps the raster mode: as set, colour depth ALWAYS, no culling, no depth and no culling")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-REXCVAR_DEFINE_BOOL(da2_diag_draw_log_trace, false, "DAO/Diagnostics",
+REXCVAR_DEFINE_BOOL(da2_diag_draw_log_trace, false, "DA2/Diagnostics",
                     "banjo_renut_diag_draw_log_s: log the draws of the frames banjo_renut_diag_resolve_trace traces, "
                     "with their targets, viewport, vertex inputs and first vertex shader constants")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-REXCVAR_DEFINE_INT32(da2_diag_draw_log_every_s, 0, "DAO/Diagnostics",
+REXCVAR_DEFINE_INT32(da2_diag_draw_log_every_s, 0, "DA2/Diagnostics",
                      "banjo_renut_diag_draw_log_s: log one frame's draws again every this many seconds (0: once)")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 extern "C" std::atomic<uint32_t> g_rex_diag_cycle;  // sdk/src/input/switch/switch_input_driver.cpp
@@ -118,12 +118,12 @@ extern "C" std::atomic<uint32_t> g_rex_diag_cycle;  // sdk/src/input/switch/swit
 // pass shows the scene as the first N left it: with the meshes, the reload or the passes after lose them; without, they
 // were drawn black or the resolve lost them.
 // DAO-NX (2026-12-28, run 16): see EdramDepthReloadLocked.
-REXCVAR_DEFINE_BOOL(da2_renut_edram_depth_reload, true, "DAO/Renderer",
+REXCVAR_DEFINE_BOOL(da2_renut_edram_depth_reload, true, "DA2/Renderer",
                     "After a draw that writes a depth resolve's words through a colour view over a depth target's "
                     "EDRAM (DAO's EDRAM reload), fill that depth target from the resolve's depth, as the console's "
                     "shared EDRAM does. Off: particles draw through walls and the depth of field blurs everything")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-REXCVAR_DEFINE_STRING(da2_diag_keep_resolve, "", "DAO/Diagnostics",
+REXCVAR_DEFINE_STRING(da2_diag_keep_resolve, "", "DA2/Diagnostics",
                       "\"VA:N\": with L+R+Minus pressed an odd number of times, resolves into texture VA after its "
                       "first N of a frame are left out, so later passes sample what the first N wrote");
 REXCVAR_DEFINE_INT32(mgr_renut_diag_raster_override, 0, "MGR/Diagnostics",

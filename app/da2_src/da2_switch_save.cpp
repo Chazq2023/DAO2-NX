@@ -1,7 +1,7 @@
-// Dragon Age: Origins - saves in the Switch's own save data, per user.
+// Dragon Age II - saves in the Switch's own save data, per user.
 //
-// DAO-NX (2026-12-28): Lazarus's me2_switch_save.cpp with DAO's names (da2_* cvars, the "daosave" device) and DAO-NX's
-// forwarder title ID 0144414F4E580000 ("DAONX"). Its history as written for Mass Effect 2 follows.
+// From DAO-NX (Lazarus's me2_switch_save.cpp), with DA2's names (da2_* cvars, the "da2save" device) and DAO2-NX's
+// forwarder title ID 014441324E580000 ("DA2NX"). Its history as written for Mass Effect 2 follows.
 //
 // 2026-11-01 (user): the saves move from the SD card (<user_data_root>/<xuid>/<title id>/00000001/...) into the save
 // data the console keeps for each user of the HOME-menu forwarder's title (tools/nx/build_me2_forwarder.sh: its NACP
@@ -44,14 +44,14 @@
 #include <thread>
 #include <vector>
 
-REXCVAR_DEFINE_BOOL(da2_switch_save, true, "DAO",
+REXCVAR_DEFINE_BOOL(da2_switch_save, true, "DA2",
                     "Switch: saves in the console's save data of the user picked at launch (HOME-menu forwarder only); "
                     "false = on the SD card as before")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-REXCVAR_DEFINE_STRING(da2_switch_save_title_id, "0144414F4E580000", "DAO",
+REXCVAR_DEFINE_STRING(da2_switch_save_title_id, "014441324E580000", "DA2",
                       "Switch: the forwarder's title ID, owner of the save data (other titles keep the SD saves)")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-REXCVAR_DEFINE_BOOL(da2_switch_save_copy_sd, true, "DAO",
+REXCVAR_DEFINE_BOOL(da2_switch_save_copy_sd, true, "DA2",
                     "Switch: on the first start, copy the saves from the SD card into the console's save data (the SD "
                     "copies stay)")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
@@ -65,9 +65,9 @@ namespace da2::switch_save {
 #if REX_PLATFORM_SWITCH
 namespace {
 
-constexpr char kDevice[] = "daosave";
-constexpr char kRoot[] = "daosave:/";
-constexpr char kMarker[] = "daosave:/.from_sd";
+constexpr char kDevice[] = "da2save";
+constexpr char kRoot[] = "da2save:/";
+constexpr char kMarker[] = "da2save:/.from_sd";
 // The same sizes as the forwarder's NACP (tools/nx/build_me2_forwarder.sh), for a save data this code has to create.
 // A save is ~30 KB; the journal bounds what can be written between two commits.
 constexpr s64 kSaveSize = 64ll << 20;
@@ -197,7 +197,7 @@ bool Mount(u64 title, AccountUid uid) {
 
 // A write, read back, and commit: the save data works before the game is pointed at it.
 bool Probe() {
-  const char* path = "daosave:/.probe";
+  const char* path = "da2save:/.probe";
   bool ok = false;
   if (std::FILE* f = std::fopen(path, "wb")) {
     ok = std::fwrite("da2", 1, 3, f) == 3;

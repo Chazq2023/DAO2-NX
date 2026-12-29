@@ -675,7 +675,7 @@ const char *AbName(int target) {
   case 16: return "banjo_deko3d_gpr32";
   case 17: return "banjo_deko3d_skin_once";
   case 18: return "banjo_deko3d_eager_kicks";
-  case 19: return "DAO's real occlusion queries (off: all answered visible)";
+  case 19: return "the game's real occlusion queries (off: all answered visible)";
   case 20: return "the game's anisotropic filtering (off: none)";
   case 21: return "the game thread's polling without the yield back-off (off: 100 us sleeps)";
   default: return "none";
