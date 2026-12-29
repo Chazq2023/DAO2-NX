@@ -17,7 +17,7 @@ runtime for the rest.
 | Audio | **Wwise** (DAO: FMOD) |
 | Video | **Bink** (67 files): decoded on the CPU by the game's own linked code |
 | Physics, culling | PhysX 2.8.4; **Umbra** 2.5 (occlusion culling, with its own two threads) |
-| Shaders | `packages/core/data/shaders.erf`: 442 compiled Xenos shaders (110 vertex, 332 pixel), 409 different ones; the boot splash's two are HLSL in the XEX |
+| Shaders | 839 compiled Xenos shaders, **737 different** (159 vertex, 578 pixel), in three archives: `shaders.erf` (442), `materialdefinitions.erf` (396: the materials) and `patch.erf` (1), all under `packages/core/`. The boot splash's two are HLSL in the XEX, compiled by the game |
 | DLC | Legacy, Mark of the Assassin, The Black Emporium, The Exiled Prince: STFS `LIVE`, type 2, licence bits 1 |
 
 ## Targets
@@ -29,12 +29,14 @@ FSR at CPU 1785 / GPU 768 / RAM 1600 MHz.
 
 1. **Base and codegen**: DAO-NX's tree, DA2's manifest, overrides and options; the generator runs clean.
 2. **Direct3D map** for XDK 11775 (`tools/da2_d3d_map.py`): the functions, the device layout, the signatures, and the
-   hooks on them (below). Compiled; not run yet.
+   hooks on them (below). Runs: all 40 guards match on the console.
 3. **Milestone 1**: an NRO that builds, boots and logs. The hooks are on (`DA2_RENUT_GAME_HOOKS`, default ON): the map was
-   ready before the first build, so DAO's step with the hooks off is skipped. **Built 2026-12-29** (no LTO, 41 MB); the
-   first run on a console is next.
-4. **Shaders**: `out/shaders/dump/` through XenosRecomp, SPIRV-Cross and uam into the package beside the NRO. **Done**: 409
-   shaders, 6,206 variants, none failed. The splash's two come from the console's `shader_capture/` after the first run.
+   ready before the first build, so DAO's step with the hooks off is skipped. **Run 1, 2026-12-29** (no LTO, 41 MB):
+   boots, sound plays, reaches the main menu at 30 fps, but the screen is black: see phase 4.
+4. **Shaders**: `out/shaders/dump/` through XenosRecomp, SPIRV-Cross and uam into the package beside the NRO. Run 1 had
+   only `shaders.erf`'s 409, and none of the 221 shaders the game asked for was among them. `tools/da2_extract_shaders.py`
+   now reads every archive on the disc; with the splash's two from the console (`out/shaders/capture/`) that is 739, and
+   all 221 are covered. The DLC packages are not scanned yet.
 5. **Playable**: rendering faults, saves, Wwise, movies, the options menu.
 6. **Performance** to the targets, then DLC, then the release (source, forwarder and clock profile only).
 
@@ -54,8 +56,9 @@ holds the result, 41 functions and the two state tables, each pinned by patterns
 - `Swap` calls a function pointer at +13724 at its end; nothing in the game sets it.
 - Occlusion queries: DA2's reader (`sub_8242C1A8`) has DAO's arguments (this, id, result, wait) and gives up after 100 ms
   with "visible".
-- Thread names: DA2 names only `DragonAge::StartupThread`, `UmbraAPIThread` and `UmbraWorkThread`. DAO's core layout by
-  name (`switch_main_core_thread`) needs a profile first.
+- Thread names seen in run 1: `DragonAge::StartupThread`, `Eclipse::Update`, `Eclipse::FileIO`, `Eclipse::Streaming`,
+  `Eclipse::Network`, `Eclipse::WorkerThread0` and `1`. DAO's core layout by name (`switch_main_core_thread`) needs a
+  profile in the game first.
 
 ## Codegen notes
 
