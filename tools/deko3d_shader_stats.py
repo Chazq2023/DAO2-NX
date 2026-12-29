@@ -197,7 +197,7 @@ def collect(glsl_dir, lists, blend_skip, passes=None, ps_spec=None):
             p = os.path.join(glsl_dir, name)
             text = open(p, 'rb').read().decode('utf-8') if os.path.isfile(p) else None
             if text is not None and passes:
-                text = opt.optimise(text, passes, 'frag' if prefix == 'ps' else 'vert')
+                text = opt.optimise(text, passes, 'frag' if prefix == 'ps' else 'vert', h)
             cache[name] = (text, dvc.spec_defaults(text)) if text is not None else None
         return cache[name]
 

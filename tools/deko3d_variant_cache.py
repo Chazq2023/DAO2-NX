@@ -297,6 +297,18 @@ def all_pairs_pipelines(glsl_dir):
         for p in ps + [none]:
             for dw in (0, 1):
                 out.append(((v, p), {FLAG_TESS: 0, FLAG_GS: 0, FLAG_DEPTH_WRITES: dw}))
+    # DA2-NX (2026-12-29, run 4): banjo_deko3d_alpha_spec is on: the pixel shaders without the alpha test (constant 903 =
+    # 8) and with >= (7, DA2's hair and foliage) for draws whose textures have no exponent adjust (913), nearly all. An
+    # area no list has seen then needs the worker's compiler only for the rest. Only the pixel shader's inputs that the
+    # vertex shader leaves at zero (906) tell the pairs apart here, so one vertex shader of each such kind is enough.
+    kinds = {}
+    for v in vs:
+        kinds.setdefault(vs_zero_mask(open(os.path.join(glsl_dir, f'vs_{v}.glsl'), encoding='utf-8').read()), v)
+    for v in kinds.values():
+        for p in ps:
+            for dw in (0, 1):
+                for alpha in (8, 7):
+                    out.append(((v, p), {FLAG_TESS: 0, FLAG_GS: 0, FLAG_DEPTH_WRITES: dw, 903: alpha, 913: 1}))
     if vs and ps:
         for v in vs:
             out.append(((v, ps[0]), {FLAG_TESS: 0, FLAG_GS: 1, FLAG_DEPTH_WRITES: 0}))

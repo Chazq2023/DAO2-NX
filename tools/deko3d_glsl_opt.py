@@ -16,6 +16,7 @@ take the output directory. Game data: the build tree only.
 import argparse
 import os
 import re
+import struct
 import types
 import sys
 
@@ -2052,6 +2053,296 @@ def _swizzled(e):
     return base, m.group(2)
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# pass: powclamp — the bounds of log2, inversesqrt and reciprocals that cannot be reached (DA2-NX, 2026-12-29, run 4)
+
+SHADER_TABLE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app', 'out', 'renut_switch',
+                            'shader_cache_switch.cpp')
+_literals = None
+
+
+def shader_literals(name):
+    """{register: (x, y, z, w)} of the shader's own literal constants that its text reads from the constant buffer
+    (banjo_gpu_literals_cbuf: the renderer writes them there for every draw), from the shader table the translator
+    wrote (tools/mac/build_shaders.sh step 4). {} without the table or the name."""
+    global _literals
+    if _literals is None:
+        found = {}  # published when complete: ps_same_result_check.py asks from several threads
+        if os.path.isfile(SHADER_TABLE):
+            table = open(SHADER_TABLE, encoding='utf-8').read()
+
+            def rows(array):
+                at = table.index(array + '[]')
+                return table[table.index('\n', at):table.index('};', at)].strip().split('\n')
+
+            values = []
+            for row in rows('g_shaderLiterals'):
+                n = [int(x, 0) for x in re.findall(r'0x[0-9A-Fa-f]+|\d+', row)]
+                if len(n) == 5:
+                    values.append((n[0], struct.unpack('<4f', struct.pack('<4I', *n[1:]))))
+            for row in rows('g_shaderCacheEntries'):
+                n = [int(x, 0) for x in re.findall(r'0x[0-9A-Fa-f]+|\d+', row)]
+                if len(n) > 4:  # ..., literalOffset, literalCount, flags
+                    found[f'{n[0]:016X}'] = dict(values[n[-3]:n[-3] + n[-2]])
+        _literals = found
+    return _literals.get((name or '').upper(), {})
+
+
+_WIDTH = {'float': 1, 'vec2': 2, 'vec3': 3, 'vec4': 4}
+_PC_NUMBER = re.compile(r'\d+(?:\.\d*)?(?:e-?\d+)?')
+_PC_READ = re.compile(r'(@LOG@|\b_\d+\b)(?:\.([xyzw]+)\b)?')
+_PC_ASSIGN = re.compile(r'\s*(?:(float|vec[234]) )?(_\d+)(?:\.([xyzw]+))?(?: = (.*))?$', re.S)
+
+
+def _pc_strip(e):
+    e = e.strip()
+    while e.startswith('(') and matching(e, 0, '(', ')') == len(e) - 1:
+        e = e[1:-1].strip()
+    return e
+
+
+def _pc_call(e):
+    """(name, inside, swizzle) when the whole of e is one call, else None"""
+    m = re.match(r'(\w+)\(', e)
+    if not m:
+        return None
+    end = matching(e, m.end() - 1, '(', ')')
+    tail = re.fullmatch(r'(?:\.([xyzw]+))?', e[end + 1:]) if end > 0 else None
+    return (m.group(1), e[m.end():end], tail.group(1)) if tail else None
+
+
+class _PowFlow:
+    """Where the value of a log2 goes, statement by statement, whatever the control flow: every read of a variable's
+    component counts for every value written to it."""
+
+    def __init__(self, body, literals):
+        self.literals = literals
+        self.statements = []
+        at = 0
+        for m in re.finditer(r'[;{}]', body):
+            self.statements.append((at, m.start()))
+            at = m.end()
+        self.width, self.values, self.reads = {}, {}, {}
+        for a, b in self.statements:
+            m = _PC_ASSIGN.match(body[a:b])
+            if m and not m.group(1) and m.group(4) is None:
+                m = None
+            rhs = body[a:b] if not m else m.group(4) or ''
+            if m and m.group(1):
+                self.width[m.group(2)] = _WIDTH[m.group(1)]
+            if m and m.group(4) is not None:
+                self.values.setdefault(m.group(2), []).append((m.group(3), m.group(4)))
+            for v in set(re.findall(r'\b_\d+\b', rhs)):
+                self.reads.setdefault(v, []).append((m.group(2), m.group(3), rhs) if m else (None, None, rhs))
+
+    def size(self, e):
+        """the number of components of e, None when it is not one of the simple forms"""
+        e = _pc_strip(e)
+        if e == '@LOG@' or _PC_NUMBER.fullmatch(e.lstrip('-')):
+            return 1
+        m = re.fullmatch(r'(_\d+|g_Ubo\w+\.v\[\d+u\]|DK_IN_\w+)(?:\.([xyzw]+))?', e)
+        if m:
+            return len(m.group(2)) if m.group(2) else self.width.get(m.group(1)) if e[0] == '_' else 4
+        call = _pc_call(e)
+        if call:
+            name, inside, swizzle = call
+            if swizzle:
+                return len(swizzle)
+            if name in _WIDTH:
+                return _WIDTH[name]
+            if name == 'dot':
+                return 1
+            if name in ('exp2', 'log2', 'abs', 'sqrt', 'inversesqrt', 'fract', 'sin', 'cos', 'floor'):
+                return self.size(inside)
+            if name in ('clamp', 'max', 'min'):
+                return self.size(_split_args(inside)[0])
+        factors = self.product(e)
+        if factors:
+            sizes = [self.size(x) for x in factors]
+            return max(sizes) if all(sizes) else None
+        return None
+
+    def product(self, e):
+        """(a, b) when e is one multiplication, else None"""
+        e = _pc_strip(e)
+        depth, ops = 0, []
+        for i, c in enumerate(e):
+            if c in '([':
+                depth += 1
+            elif c in ')]':
+                depth -= 1
+            elif depth == 0 and c in '+-*/<>?:=&|!%^':
+                ops.append(i)
+        if len(ops) == 1 and e[ops[0]] == '*':
+            return e[:ops[0]].strip(), e[ops[0] + 1:].strip()
+        return None
+
+    def positive(self, e, k, depth=0):
+        """component k of e is a constant between 1e-30 and 1e30: a number, or a literal of the shader"""
+        e = _pc_strip(e)
+        if _PC_NUMBER.fullmatch(e):
+            return 1e-30 < float(e) < 1e30
+        m = re.fullmatch(r'g_UboPixel\.v\[(\d+)u\](?:\.([xyzw]+))?', e)
+        if m:
+            value = self.literals.get(int(m.group(1)))
+            return value is not None and 1e-30 < value['xyzw'.index((m.group(2) or 'xyzw')[k])] < 1e30
+        m = re.fullmatch(r'(_\d+)(?:\.([xyzw]+))?', e)
+        if m:
+            values = self.values.get(m.group(1), [])
+            if depth > 8 or len(values) != 1 or values[0][0] is not None:
+                return False
+            return self.positive(values[0][1], 'xyzw'.index(m.group(2)[k]) if m.group(2) else k, depth + 1)
+        call = _pc_call(e)
+        if call and call[0] in ('vec2', 'vec3', 'vec4'):
+            args = _split_args(call[1])
+            k = 'xyzw'.index(call[2][k]) if call[2] else k
+            if len(args) == 1 and self.size(args[0]) == 1:
+                return self.positive(args[0], 0, depth + 1)
+            for a in args:
+                n = self.size(a)
+                if n is None:
+                    return False
+                if k < n:
+                    return self.positive(a, k, depth + 1)
+                k -= n
+        return False
+
+    def carried(self, e, token, components):
+        """The components of e that hold the log (times positive constants), given those of token that do; None when it
+        may go into anything but exp2."""
+        e = _pc_strip(e)
+        if not any(m.group(1) == token for m in _PC_READ.finditer(e)):
+            return []
+        m = _PC_READ.fullmatch(e)
+        if m:
+            swizzle = m.group(2) or 'xyzw'[:self.size(token) or 4]
+            return [i for i, c in enumerate(swizzle) if 'xyzw'.index(c) in components]
+        call = _pc_call(e)
+        if call and call[0] == 'exp2':
+            return None if self.carried(call[1], token, components) is None else []
+        factors = self.product(e)
+        if factors:
+            held = [self.carried(x, token, components) for x in factors]
+            if None in held or (held[0] and held[1]):
+                return None
+            if not held[0] and not held[1]:
+                return []
+            held, factor, other = (held[0], factors[1], factors[0]) if held[0] else (held[1], factors[0], factors[1])
+            n, m = self.size(factor), self.size(other)
+            if n is None or m is None:
+                return None
+            if m == 1:
+                held = list(range(n))
+            return held if all(self.positive(factor, 0 if n == 1 else i) for i in held) else None
+        if call and call[0] in ('vec2', 'vec3', 'vec4'):
+            held, at = [], 0
+            args = _split_args(call[1])
+            for a in args:
+                inside = self.carried(a, token, components)
+                if inside is None:
+                    return None
+                n = self.size(a)
+                if inside and (n is None or at is None or len(args) == 1):
+                    return None
+                held += [at + i for i in inside]
+                at = None if n is None or at is None else at + n
+            return [i for i, c in enumerate(call[2]) if 'xyzw'.index(c) in held] if call[2] else held
+        # any other expression: the reads outside every exp2 must be of other components
+        outside, at = [], 0
+        while True:
+            m = re.compile(r'\bexp2\(').search(e, at)
+            if not m:
+                break
+            end = matching(e, m.end() - 1, '(', ')')
+            if end < 0 or self.carried(e[m.end():end], token, components) is None:
+                return None
+            outside.append(e[at:m.start()])
+            at = end + 1
+        outside.append(e[at:])
+        for m in _PC_READ.finditer(' '.join(outside)):
+            if m.group(1) == token and any('xyzw'.index(c) in components for c in m.group(2) or 'xyzw'):
+                return None
+        return []
+
+    def only_exp2(self, target, swizzle, value, token, components, seen=frozenset()):
+        """The statement `target.swizzle = value` (no target: any other statement) and all that reads its result take
+        the log through positive factors into exp2 only."""
+        held = self.carried(value, token, components)
+        if held is None:
+            return False
+        if not held:
+            return True
+        if target is None:
+            return False
+        if swizzle:
+            held = ['xyzw'.index(swizzle[i]) for i in held if i < len(swizzle)]
+        state = (target, frozenset(held))
+        if state in seen:
+            return True
+        if len(seen) > 16:
+            return False
+        return all(self.only_exp2(d, s, v, target, state[1], seen | {state})
+                   for d, s, v in self.reads.get(target, []))
+
+
+def pass_powclamp(text, name=None):
+    """The Xbox 360's log2, inversesqrt and reciprocal give at most FLT_MAX, never an infinity, and the translator clamps
+    each result to -FLT_MAX..FLT_MAX: two instructions, because uam does not know the constant buffer's value. DA2's
+    lit shaders do it 20 to 40 times (every texture goes through pow(x, 2.2), every normalize through inversesqrt).
+    DA2-NX (2026-12-29, run 4). Of those bounds the pass leaves out:
+    1. pixel shaders: both of a log2 that only goes, times positive constants, into exp2 (a pow by a literal). exp2 of
+       FLT_MAX or of an infinity times the same factor is the same: infinity, or 0 for the negative ones (x = 0).
+    2. the lower one of inversesqrt(abs(x)) and 1.0 / abs(x), never below 0; the upper one of any other log2, reached
+       by an infinite x only.
+    The same values for every x that is a number, but log2(infinity) of 2. kept as infinity. A NaN x (which the bounds
+    turned into a number) stays one in 1.: DA2's targets have 8 bits a channel, where a NaN is stored as 0.
+    tools/ps_same_result_check.py runs the shaders before and after with the same inputs."""
+    m = re.search(r'float (_\d+) = uintBitsToFloat\(g_UboShared\.v\[83u\]\.w\);', text)
+    span = main_span(text)
+    if not m or not span:
+        return text
+    top = m.group(1)
+    minus = re.search(r'float (_\d+) = -%s;' % top, text)
+    low = '-' + top if not minus else '(?:%s|-%s)' % (minus.group(1), top)
+    bounds = re.compile(r', (%s), %s\)' % (low, top))
+    a, b = span
+    body = text[a:b]
+    if 'gl_Position' not in text:
+        flow = _PowFlow(body, shader_literals(name))
+        out, done = [], 0
+        for start, end in flow.statements:
+            s, at = body[start:end], 0
+            for c in re.finditer(r'\bclamp\(log2\(', s):
+                close = matching(s, c.end() - 1, '(', ')')
+                t = bounds.match(s, close + 1) if close > 0 else None
+                if not t or c.start() < at:
+                    continue
+                rest = s[:c.start()] + '@LOG@' + s[t.end():]
+                to = _PC_ASSIGN.match(rest)
+                if to and to.group(4) is not None and flow.only_exp2(to.group(2), to.group(3), to.group(4), '@LOG@',
+                                                                    frozenset([0])):
+                    out += [body[done:start + c.start()], s[c.start() + 6:close + 1]]
+                    done = start + t.end()
+                    at = t.end()
+        body = ''.join(out) + body[done:]
+    changed = True
+    while changed:  # again for the ones inside another's argument
+        out, done, changed = [], 0, False
+        for c in re.finditer(r'\bclamp\((log2|inversesqrt|1\.0 / abs)\(', body):
+            close = matching(body, c.end() - 1, '(', ')')
+            t = bounds.match(body, close + 1) if close > 0 else None
+            if c.start() < done or not t or (c.group(1) == 'inversesqrt' and
+                                             not re.match(r'abs\(', body[c.end():])):
+                continue
+            value = body[c.start() + 6:close + 1]
+            out += [body[done:c.start()],
+                    f'max({value}, {t.group(1)})' if c.group(1) == 'log2' else f'min({value}, {top})']
+            done = t.end()
+            changed = True
+        body = ''.join(out) + body[done:]
+    return text[:a] + body + text[b:]
+
+
 def pass_dotorder(text):
     """A dot product adds its products in the order x, y, z, w of its uniform (else its vertex input, else its first
     swizzled argument). DA2-NX (2026-12-29, run 3): the Xbox 360 adds the four products in one adder, so the game's
@@ -2144,6 +2435,7 @@ PASSES = [
     ('aw4', pass_aw4),
     ('expspec', pass_expspec),  # DAO-NX (2026-12-29, round 31): constant 913, after every other pass
     ('dotorder', pass_dotorder),  # DA2-NX (2026-12-29, run 3): last, the other passes know SPIRV-Cross's forms
+    ('powclamp', pass_powclamp),  # DA2-NX (2026-12-29, run 4): after them for the same reason
 ]
 DEFAULT = ','.join(name for name, _ in PASSES)
 
@@ -2154,13 +2446,13 @@ STAGE_OF = {'dotorder': 'vert', 'expspec': 'frag', 'bonesel': 'vert', 'aw4': 've
 
 def optimise(text, passes=DEFAULT, stage=None, name=None):
     """stage: 'vert' or 'frag' (from the text when not given: a vertex shader writes gl_Position). name: the shader's
-    hash (the gpr32 pass's list)."""
+    hash (the gpr32 pass's list, powclamp's literals)."""
     names = [p for p in passes.split(',') if p] if isinstance(passes, str) else list(passes)
     if stage is None:
         stage = 'vert' if re.search(r'\bgl_Position\b', text) else 'frag'
     for pname, fn in PASSES:
         if pname in names and STAGE_OF.get(pname, stage) == stage:
-            text = fn(text, name) if fn in (pass_gpr32, pass_lightbranch, pass_nullps) else fn(text)
+            text = fn(text, name) if fn in (pass_gpr32, pass_lightbranch, pass_nullps, pass_powclamp) else fn(text)
     return text
 
 

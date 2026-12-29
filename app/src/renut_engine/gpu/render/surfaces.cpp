@@ -879,6 +879,24 @@ HostSurface *GetHostSurfaceLocked(u32 surface_va) {
 }
 
 HostSurface *GetHostSurfaceSlow(u32 surface_va, const d3d::SurfaceDesc *desc) {
+  // DA2-NX (2026-12-29, run 4): a header that is no surface any more. DA2 frees a colour surface that stays bound while
+  // the shadow maps are drawn (depth only: the console keeps the registers of when it was bound and writes no colour);
+  // its memory, used again, read as 6248x16213: five targets of 1.6 GB asked for and refused, a 50 ms frame, and the
+  // shadow map drawn over a "1x5233" target. Every real header has the type in its first word and a pitch of at least
+  // its width; without them there is no target here.
+  {
+    const auto *resource = GuestPtr<const d3d::Resource>(surface_va);
+    const u32 width = d3d::SurfaceWidth(desc->Size), height = d3d::SurfaceHeight(desc->Size);
+    if (!resource || (u32(resource->Common) & 0xF) != u32(d3d::ResourceType::Surface) ||
+        width > (u32(desc->SurfaceInfo) & 0x3FFF) || height > 8192) {
+      static uint32_t logged = 0;
+      if (logged++ < 16)
+        RGPU_WARN("Surface {:08X} is no surface now (first word {:08X}, info {:08X}, {}x{}, format {:08X}): not drawn into",
+                  surface_va, resource ? u32(resource->Common) : 0, u32(desc->SurfaceInfo), width, height,
+                  u32(desc->Format));
+      return nullptr;
+    }
+  }
   const bool depth = d3d::IsDepthFormat(desc->Format);
   plume::RenderFormat format = depth ? DepthTargetFormat(desc->Format) : SurfaceColorFormat(*desc);
   // The render resolution, or the finer one graphics_options gives it.

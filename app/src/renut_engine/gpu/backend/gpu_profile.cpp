@@ -140,7 +140,8 @@ void BeginList(VideoState &s) {
     // banjo-nx (2026-10-19, GPU): with the per-shader breakdown (a timestamp at nearly every draw), one frame in
     // kShaderSample is timed; the report's averages are over the timed frames (draws are counted in them only).
     static uint32_t frames_seen = 0;
-    constexpr uint32_t kShaderSample = 4;
+    // DA2-NX (2026-12-29): 4 -> 30, one frame a second: on in the test builds, it must not cost frame time.
+    constexpr uint32_t kShaderSample = 30;
     if (slot.active && REXCVAR_GET(banjo_renut_diag_gpu_shaders) && (frames_seen++ % kShaderSample) != 0)
       slot.active = false;
     if (slot.active && !slot.pool) {

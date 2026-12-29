@@ -18,7 +18,7 @@ runtime for the rest.
 | Video | **Bink** (67 files): decoded on the CPU by the game's own linked code |
 | Physics, culling | PhysX 2.8.4; **Umbra** 2.5 (occlusion culling, with its own two threads) |
 | Shaders | 839 compiled Xenos shaders, **737 different** (159 vertex, 578 pixel), in three archives: `shaders.erf` (442), `materialdefinitions.erf` (396: the materials) and `patch.erf` (1), all under `packages/core/`. The boot splash's two are HLSL in the XEX, compiled by the game |
-| DLC | Legacy, Mark of the Assassin, The Black Emporium, The Exiled Prince: STFS `LIVE`, type 2, licence bits 1. `tools/da2_dlc_store.py` packs them for the card (12 files, 1.8 GB); not tried on a console yet |
+| DLC | Legacy, Mark of the Assassin, The Black Emporium, The Exiled Prince: STFS `LIVE`, type 2, licence bits 1. `tools/da2_dlc_store.py` packs them for the card (12 files, 1.8 GB). Run 4: the game lists all four by name and opens them |
 
 ## Targets
 
@@ -40,8 +40,43 @@ FSR at CPU 1785 / GPU 768 / RAM 1600 MHz.
 5. **Playable**: rendering faults, saves, Wwise, movies, the options menu. **Run 2** (2026-12-29): character creation at
    1 fps (each of about 12 occlusion queries a frame was held for 100 ms) and no options menu. **Run 3**: both fixed; 28 to
    30 fps in character creation, the opening fight and the first dialogue (540p, GPU 26 to 30 ms a frame). Two faults in
-   its screenshots, below: black shapes in the lower part of the screen, and holes in hair and beards.
-6. **Performance** to the targets, then DLC, then the release (source, forwarder and clock profile only).
+   its screenshots, below: black shapes in the lower part of the screen, and holes in hair and beards. **Run 4**: both
+   fixed (the user confirmed it), and the DLC opens; 28.5 to 30 fps.
+6. **Performance** to the targets (below), then the release (source, forwarder and clock profile only).
+
+## Performance
+
+Run 4 (2026-12-29, no LTO, the console at CPU 1326 / GPU 537 MHz, above the handheld target): the GPU needs 25 to 30 ms a
+frame at 540p, the game thread 9 to 14 ms. The GPU is the limit; at 460 MHz it would need an estimated 30 to 35 ms.
+
+What DAO-NX has and where DA2 stands:
+
+| DAO-NX | DA2 |
+|---|---|
+| Codegen flavour and post-codegen steps, FSR EASU + RCAS, 30 fps pacing, single-sample targets, the GLSL passes, prebuilt shader variants, forwarder on 4 cores | in since the first run |
+| LTO | from the build after run 4 (`DEV=0`) |
+| The game thread alone on core 0 (`switch_main_core_thread`) | after run 4: the thread is `Eclipse::Update` here too |
+| The final pass's shader kept through menus and saves (`da2_renut_ui_sticky_starters`) | after run 4: `C9AA64BD05AF30F0` |
+| PGO | to do: `PGO=generate`, a session on the console, `tools/mac/pgo_merge.sh`, `PGO=use DEV=0`. After the last codegen change |
+| Occlusion culling with the GPU's answers | the code runs, but DA2 asks through Umbra and does not wait: most answers come too late and count as visible |
+
+New here, not in DAO-NX:
+
+- **`banjo_deko3d_alpha_spec` on.** Without it every pixel shader holds the alpha test and a discard, also in opaque draws,
+  and the GPU may shade pixels before it knows whether they are hidden. The package has the variants without the test and
+  with `>=` for every pixel shader (`tools/deko3d_variant_cache.py`). Expect little: tried in DAO-NX the same day (a line in
+  its toml, about 40 s of play), the user saw no difference; DAO draws a depth pass first, so few hidden pixels are left.
+- **The pass `powclamp`** (`tools/deko3d_glsl_opt.py`): the Xbox 360's log2, reciprocal and inverse square root never give an
+  infinity, and each result was clamped on both sides. The bounds that cannot matter are gone: 6.3% fewer instructions in
+  the pixel shaders the game drew with. `tools/ps_same_result_check.py` runs the pixel shaders before and after a pass
+  with the same random inputs on the computer and compares the colours; `--self-test` breaks each shader once to see
+  that it notices.
+- A freed surface still bound while the shadow maps are drawn is no target (`GetHostSurfaceSlow`): it cost a 50 ms frame.
+
+Tried on DA2's shaders without a gain: SvR2007-NX's `selconst`, `selarm`, `dowhile2` and `earlykill`. The eight shadow samples a
+pixel lie on an irregular disc: fewer of them would change the picture.
+
+The test builds log a GPU profile per pass and pixel shader every 10 s (`renut_gpu_profile`, `banjo_renut_diag_gpu_shaders`).
 
 ## Direct3D
 
@@ -60,8 +95,7 @@ holds the result, 41 functions and the two state tables, each pinned by patterns
 - Occlusion queries: DA2's reader (`sub_8242C1A8`) has DAO's arguments (this, id, result, wait) and gives up after 100 ms
   with "visible".
 - Thread names seen in run 1: `DragonAge::StartupThread`, `Eclipse::Update`, `Eclipse::FileIO`, `Eclipse::Streaming`,
-  `Eclipse::Network`, `Eclipse::WorkerThread0` and `1`. DAO's core layout by name (`switch_main_core_thread`) needs a
-  profile in the game first.
+  `Eclipse::Network`, `Eclipse::WorkerThread0` and `1`. The game thread is `Eclipse::Update` (run 4's profile).
 
 ## The scene, as DA2 draws it
 

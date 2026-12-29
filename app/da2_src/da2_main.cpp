@@ -158,15 +158,26 @@ class Da2App : public rex::ReXApp {
            // The goal is a locked 30 fps: every frame released 1/30 s apart (me2_fps_limit, aligned to the display's
            // refreshes by banjo_display_sync).
            "me2_fps_limit = 30\n"
-           // da2_renut_ui_sticky_starters (the gameplay tonemaps' shader hashes): DAO's were AF92E47DE49CDD63 and
-           // 111D84A75A5C3A56; DA2's come from the first runs that draw.
+           // Run 4 (2026-12-29): DA2's gameplay tonemap stays the final pass's first shader when a menu or a save draws
+           // after it (DAO's were AF92E47DE49CDD63 and 111D84A75A5C3A56); dropped, the HUD was at the scene's
+           // resolution for 60 frames or more.
+           "da2_renut_ui_sticky_starters = \"C9AA64BD05AF30F0\"\n"
+           // Run 4: the alpha test's function is part of the pipeline. Without it every pixel shader has a discard, also
+           // those of opaque walls, and the GPU shades pixels before it knows whether they are hidden. Off in the ports
+           // before this one (sa2-nx: a fault seen in the Ryujinx emulator; Lazarus: one variant a shader, so that none
+           // is compiled in play); SvR2007-NX has it on, and tools/mac/package_shaders.sh compiles these variants.
+           "banjo_deko3d_alpha_spec = true\n"
            // cpu-fight-diag (2026-12-28): when the stack sampler is on (switch_profile_stacks, da2.toml), the three
            // busiest threads every 1 ms, and the game's file threads whatever their CPU: exact call trees
            // (logs/rex/rex_stacks.log) and enough samples inside each long frame (da2_frame_diag.cpp). Off, nothing.
            "switch_profile_stacks_top = 3\n"
-           // DAO gave its game thread, Eclipse::Update, core 0 alone (switch_main_core_thread, the SDK's xthread.cpp) and
-           // sampled its file threads by name. DA2 names only DragonAge::StartupThread, UmbraAPIThread and
-           // UmbraWorkThread, so both stay unset until a profile shows which of its threads the frame waits for.
+           "switch_profile_stacks_always = \"Eclipse::FileIO,Eclipse::Streaming\"\n"
+           // Run 4's profile: the game thread is Eclipse::Update as in DAO (45-62 % of a core, the busiest guest thread),
+           // so it has core 0 alone, as there (switch_main_core_thread, the SDK's xthread.cpp); the others share the rest.
+           "switch_main_core_thread = \"Eclipse::Update\"\n"
+           // The test builds' GPU profile, until the scene's shaders are ranked by their real cost: one frame in 30 timed
+           // per pass and pixel shader, a table every 10 s in the log. Off in a release.
+           "renut_gpu_profile = 10\nbanjo_renut_diag_gpu_shaders = true\n"
            // The game's data is over FAT32's 4 GB file limit, so the console's single-file pack builder always gives up,
            // after listing the whole folder (DAO: 90 s). A split pack built on the computer
            // (tools/build_asset_pack.py --split-mb) is still mounted when present: asset_pack stays on.
