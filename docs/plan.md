@@ -18,7 +18,7 @@ runtime for the rest.
 | Video | **Bink** (67 files): decoded on the CPU by the game's own linked code |
 | Physics, culling | PhysX 2.8.4; **Umbra** 2.5 (occlusion culling, with its own two threads) |
 | Shaders | 839 compiled Xenos shaders, **737 different** (159 vertex, 578 pixel), in three archives: `shaders.erf` (442), `materialdefinitions.erf` (396: the materials) and `patch.erf` (1), all under `packages/core/`. The boot splash's two are HLSL in the XEX, compiled by the game |
-| DLC | Legacy, Mark of the Assassin, The Black Emporium, The Exiled Prince: STFS `LIVE`, type 2, licence bits 1 |
+| DLC | Legacy, Mark of the Assassin, The Black Emporium, The Exiled Prince: STFS `LIVE`, type 2, licence bits 1. `tools/da2_dlc_store.py` packs them for the card (12 files, 1.8 GB); not tried on a console yet |
 
 ## Targets
 
@@ -36,7 +36,7 @@ FSR at CPU 1785 / GPU 768 / RAM 1600 MHz.
 4. **Shaders**: `out/shaders/dump/` through XenosRecomp, SPIRV-Cross and uam into the package beside the NRO. Run 1 had
    only `shaders.erf`'s 409, and none of the 221 shaders the game asked for was among them. `tools/da2_extract_shaders.py`
    now reads every archive on the disc; with the splash's two from the console (`out/shaders/capture/`) that is 739, and
-   all 221 are covered. The DLC packages are not scanned yet.
+   all 221 are covered. 739 converted, 11,952 variants, none failed. The four DLC's 1,852 archives hold no shader.
 5. **Playable**: rendering faults, saves, Wwise, movies, the options menu.
 6. **Performance** to the targets, then DLC, then the release (source, forwarder and clock profile only).
 
