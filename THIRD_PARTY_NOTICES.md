@@ -40,10 +40,10 @@ Projects Lazarus adds on top of those:
 | [prototype-switch](https://github.com/fungalspores/prototype-switch) by fungalspores | `forwarder/build_forwarder.py`, `forwarder/nsp_container.py`, the codegen preparation method | GPL-3.0 |
 | [Forwarder-Mod](https://github.com/Skywalker25/Forwarder-Mod) (nx-hbloader) | The NSP forwarder's loader, fetched at build time (`forwarder/LICENSE-Forwarder-Mod.md`) | ISC |
 | [Gibbed.MassEffect2](https://github.com/gibbed/Gibbed.MassEffect2) by Rick (gibbed) | `tools/me2_save_convert.py` reads its save-format sources at run time (fetched, not included) | zlib |
-| [ds2-nx](https://github.com/VasilkovND/ds2-nx) by VasilkovND | SDK runtime fixes ported from its PORTING.md (XMA wake, thread yield back-off) | see that repository |
+| [ds2-nx](https://github.com/VasilkovND/ds2-nx) by VasilkovND | SDK runtime fixes ported from its PORTING.md (XMA wake, thread yield back-off) | GPL-3.0; BSD-3-Clause for its SDK parts, which are what is used here |
 | [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) | The shader conversion's GLSL step, fetched at build time | Apache-2.0 |
-| [naruto-rise-of-a-ninja-nx](https://github.com/malinkin-s/naruto-rise-of-a-ninja-nx) by malinkin-s | Renderer findings ported to Lazarus (plume bind caches, draw batching, record worker default) | see that repository |
-| [mk9-nx](https://github.com/Thorhax/mk9-nx) by Thorhax | Performance ideas (critical-section spinning, heap and deko3d memory tuning) | see that repository |
+| [naruto-rise-of-a-ninja-nx](https://github.com/malinkin-s/naruto-rise-of-a-ninja-nx) by malinkin-s | Renderer findings ported to Lazarus (plume bind caches, draw batching, record worker default) | GPL-3.0 |
+| [mk9-nx](https://github.com/Thorhax/mk9-nx) by Thorhax | Performance ideas (critical-section spinning, heap and deko3d memory tuning) | GPL-3.0 |
 | [xenia-canary](https://github.com/xenia-canary/xenia-canary) | GPU fixes ported into the SDK's PC (D3D12 ROV) path: Xenos sample positions, EDRAM sample layout | BSD-3-Clause |
 | [AMD FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) | `app/src/renut_engine/gpu/shaders/host/ffx_a.h`, `ffx_fsr1.h`: the final upscale (EASU) | MIT (`ffx_fsr1_LICENSE.txt`) |
 | NVIDIA FXAA 3.11 | `app/src/renut_engine/gpu/shaders/host/ffx_fxaa3_11.h`: anti-aliasing before the upscale (patched luma fetch) | BSD-3-Clause (`ffx_fxaa3_11_LICENSE.txt`) |
