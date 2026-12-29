@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <memory>
 #include <vector>
 
@@ -16,6 +17,10 @@
 namespace rex::ui {
 
 class WindowSwitch;
+
+// DA2-NX (2026-12-29): called on the UI thread about 30 times a second while set, whatever the game does. The input
+// driver looks for the menu shortcuts here (switch_input_driver.cpp).
+extern std::atomic<void (*)()> g_switch_ui_tick;
 
 // The UI thread is the main thread. It sleeps until there is work: functions
 // posted from other threads, a paint request, an applet message (focus, HOME,

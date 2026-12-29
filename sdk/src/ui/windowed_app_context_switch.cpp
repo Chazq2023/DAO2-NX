@@ -25,6 +25,7 @@ namespace {
 // Every source of work signals an event, so this only bounds how long a
 // missed signal could go unnoticed.
 constexpr u64 kWaitTimeoutNs = 100'000'000;
+constexpr u64 kTickTimeoutNs = 33'000'000;  // with g_switch_ui_tick set: a short press must not fall between two ticks
 
 void AppletHookCallback(AppletHookType hook, void* param) {
   static_cast<SwitchWindowedAppContext*>(param)->OnAppletHook(int(hook));
@@ -164,15 +165,18 @@ void SwitchWindowedAppContext::ProcessQuitRequest() {
   }
 }
 
+std::atomic<void (*)()> g_switch_ui_tick{nullptr};
+
 int SwitchWindowedAppContext::RunMainMessageLoop() {
   while (!HasQuitFromUIThread()) {
     s32 index = -1;
+    const u64 timeout_ns = g_switch_ui_tick.load(std::memory_order_acquire) ? kTickTimeoutNs : kWaitTimeoutNs;
     if (impl_->has_display_resolution_event) {
-      waitMulti(&index, kWaitTimeoutNs, waiterForUEvent(&impl_->wakeup),
+      waitMulti(&index, timeout_ns, waiterForUEvent(&impl_->wakeup),
                 waiterForEvent(appletGetMessageEvent()),
                 waiterForEvent(&impl_->display_resolution_changed));
     } else {
-      waitMulti(&index, kWaitTimeoutNs, waiterForUEvent(&impl_->wakeup),
+      waitMulti(&index, timeout_ns, waiterForUEvent(&impl_->wakeup),
                 waiterForEvent(appletGetMessageEvent()));
     }
     if (impl_->has_display_resolution_event &&
@@ -202,6 +206,9 @@ int SwitchWindowedAppContext::RunMainMessageLoop() {
       ProcessQuitRequest();
     }
 
+    if (void (*const tick)() = g_switch_ui_tick.load(std::memory_order_acquire)) {
+      tick();
+    }
     ExecutePendingFunctionsFromUIThread();
     if (HasQuitFromUIThread()) {
       break;

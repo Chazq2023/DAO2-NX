@@ -26,6 +26,7 @@
 #include <rex/ui/keybinds.h>
 #include <rex/ui/ui_event.h>
 #include <rex/ui/virtual_key.h>
+#include <rex/ui/windowed_app_context_switch.h>
 
 #include <switch.h>
 
@@ -547,6 +548,8 @@ struct SwitchInputDriver::Slot {
    * See DispatchMenuShortcuts.
    */
   uint64_t menu_shortcuts = 0;
+  // The UI thread's own reading of this pad, for the shortcuts alone (UiTick).
+  PadState shortcut_pad;
 
   // Keystroke synthesis, per pad rather than per guest user.
   uint64_t key_buttons = 0;
@@ -573,6 +576,11 @@ struct SwitchInputDriver::Slot {
   GyroState gyro;  // input_gyro
 };
 
+namespace {
+// The driver whose pads UiTick reads. Set and cleared with rex::ui::g_switch_ui_tick.
+std::atomic<SwitchInputDriver*> g_shortcut_driver{nullptr};
+}  // namespace
+
 SwitchInputDriver::SwitchInputDriver(rex::ui::Window* window, size_t window_z_order)
     : InputDriver(window, window_z_order) {}
 
@@ -582,6 +590,10 @@ SwitchInputDriver::~SwitchInputDriver() {
   }
   // XInput vibration holds until changed, so a pad left rumbling would keep
   // rumbling after the process exits.
+  if (g_shortcut_driver.load(std::memory_order_acquire) == this) {
+    rex::ui::g_switch_ui_tick.store(nullptr, std::memory_order_release);
+    g_shortcut_driver.store(nullptr, std::memory_order_release);
+  }
   std::lock_guard<std::mutex> lock(mutex_);
   for (auto& slot : slots_) {
     if (slot && slot->vibration_count) {
@@ -617,6 +629,7 @@ X_STATUS SwitchInputDriver::Setup() {
     auto slot = std::make_unique<Slot>();
     slot->npad_id = kNpadIds[i];
     padInitialize(&slot->pad, kNpadIds[i]);
+    padInitialize(&slot->shortcut_pad, kNpadIds[i]);
     slots_[i] = std::move(slot);
   }
   BuildButtonTables();
@@ -809,7 +822,7 @@ void SwitchInputDriver::Poll(size_t index) {
     DiagnosticInput(held, left, right);
 #endif
   }
-  DispatchMenuShortcuts(slot, held);
+  // The menu shortcuts are looked for on the UI thread (UiTick), not here.
   // DAO-NX (2026-12-28): L+R+Minus is the diagnostic step or the application's menu (DispatchMenuShortcuts): the game
   // must not see that Minus.
   static const bool diag_cycle = REXCVAR_GET(input_diag_cycle_shortcut) || REXCVAR_GET(input_app_menu_shortcut);
@@ -861,6 +874,31 @@ void SwitchInputDriver::Poll(size_t index) {
   }
 }
 
+
+void SwitchInputDriver::OnWindowAvailable(rex::ui::Window* window) {
+  window_ui_.store(window, std::memory_order_release);
+  if (initialized_ && window) {
+    g_shortcut_driver.store(this, std::memory_order_release);
+    rex::ui::g_switch_ui_tick.store(&SwitchInputDriver::UiTick, std::memory_order_release);
+    REXLOG_INFO("menu shortcuts: read on the UI thread");
+  }
+}
+
+/*
+ * DA2-NX (2026-12-29, run 2): the shortcuts used to be looked for each time the game read its controller. At 1 frame a
+ * second that is one look a second, and none while the game loads: a press of L+R+Minus was missed. Now the UI loop
+ * looks about 30 times a second. Each slot has a PadState of its own for it (HID's shared memory may be read by several
+ * threads, a PadState may not).
+ */
+void SwitchInputDriver::UiTick() {
+  SwitchInputDriver* const driver = g_shortcut_driver.load(std::memory_order_acquire);
+  if (!driver) return;
+  for (auto& slot : driver->slots_) {
+    if (!slot) continue;
+    padUpdate(&slot->shortcut_pad);
+    driver->DispatchMenuShortcuts(*slot, padIsConnected(&slot->shortcut_pad) ? padGetButtons(&slot->shortcut_pad) : 0);
+  }
+}
 
 /* From the profiler (switch_perf.cpp): turns the GPU A/B test lap on and off. */
 extern "C" void RexSwitchPerfToggleAb(void);

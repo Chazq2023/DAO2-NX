@@ -28,6 +28,10 @@
 //     da2_occlusion_wait_us for the GPU; a query of the frame the game is building now cannot be on the GPU yet and is
 //     answered "visible" at once, as is everything that cannot be answered (no host draw, a broken issue).
 //   "Visible" can only cost a draw, never lose an object.
+//   DA2-NX (2026-12-29, run 2): in Dragon Age II a reader that passes wait 0 loops by itself until it has the answer, on
+//   queries of the frame being built. Those reach the GPU at the frame's end, so each held the game until
+//   da2_occlusion_async_ms was over: ~12 a frame, 10,000 reads, character creation at 1 fps. A second read of the same
+//   issue in the same game frame is therefore answered as a waiting reader's (this frame's query: visible at once).
 //   Run 28 (2026-12-29): every reader waits (wait byte 1) and reads the previous frame's issue; 95-98 % were ready, but
 //   the late ones waited the whole da2_occlusion_wait_us each: up to 3.7 s of the game thread's time in 10 s (~14 ms a
 //   frame). Now a late read whose query the GPU last found visible is answered visible at once (Lazarus's
@@ -137,6 +141,8 @@ struct QuerySlot {
   std::atomic<uint64_t> previous{0};           // the issue before latest (two frames back when read)
   std::atomic<int64_t> no_result_since_us{0};  // the first "no result yet" since its last answer (0 = none)
   std::atomic<int8_t> last{-1};                // the GPU's last answer for it: 1 visible, 0 hidden, -1 none yet
+  std::atomic<uint64_t> asked_seq{0};          // the issue and the game frame of the last "no result yet"
+  std::atomic<uint64_t> asked_frame{0};
 };
 constexpr uint32_t kQuerySlots = 1u << 14;
 constexpr uint32_t kQueryProbes = 64;
@@ -212,6 +218,16 @@ void ClearNoResult(uint32_t query) {
   g_no_result_since.erase(query);
 }
 
+// A reader that does not wait has had "no result yet" for this issue in this game frame before: it loops until it gets
+// an answer (Dragon Age II), so it is a waiting reader. False the first time.
+bool AsksAgain(uint32_t query, uint64_t seq, uint64_t frame) {
+  QuerySlot* s = FindQuerySlot(query, true);
+  if (!s)
+    return true;  // the table is full: never let a loop run
+  const bool again = s->asked_seq.exchange(seq, std::memory_order_relaxed) == seq;
+  return s->asked_frame.exchange(frame, std::memory_order_relaxed) == frame && again;
+}
+
 // Render thread only (its queue items and the draws, State().mutex held).
 struct RenderSide {
   std::unique_ptr<plume::RenderQueryPool> pool;
@@ -243,7 +259,7 @@ constexpr const char* kOutcomeNames[kOutcomes] = {
     "late, hidden one issue earlier (no budget left: hidden)", "gave up (visible)", "no host draw", "unanswerable", "A/B off"};
 std::atomic<uint64_t> st_reads[3][kOutcomes];
 std::atomic<uint64_t> st_begun{0}, st_host_draws{0}, st_ready_age[4], st_late_age[4], st_waits{0}, st_wait_us{0},
-    st_recording{0};
+    st_recording{0}, st_asked_again{0};
 std::atomic<uint64_t> st_frames_seen{0};
 std::atomic<uint64_t> st_earlier[3];  // a late read's issue before: 0 ready, 1 not ready, 2 none / gone
 
@@ -398,6 +414,7 @@ Reply Answer(uint32_t query) {
   const uint32_t age_slot = uint32_t(std::min<uint64_t>(age, 3));
   std::chrono::steady_clock::time_point start{};
   bool waiting = false;
+  bool may_ask_later = wait == 0 && async;
   int64_t budget_us = 0;  // this read's wait: da2_occlusion_wait_us or what is left of the frame's
   int8_t last = -1;       // the GPU's last answer for this query, refreshed before the first wait
   uint64_t samples[64];
@@ -446,7 +463,12 @@ Reply Answer(uint32_t query) {
       }
     }
     // Not written yet.
-    if (wait == 0 && async) {
+    if (may_ask_later && AsksAgain(query, seq, frame)) {
+      may_ask_later = false;
+      ClearNoResult(query);
+      st_asked_again.fetch_add(1, std::memory_order_relaxed);
+    }
+    if (may_ask_later) {
       const int64_t now_us = NowUs();
       if (now_us - NoResultSince(query, now_us) > async_us) {
         ClearNoResult(query);
@@ -559,7 +581,7 @@ void Report() {
   REXLOG_INFO("[occlusion] {:.1f} s, {} frames: {:.1f} issues a frame ({:.1f} host draws a frame inside them), {:.1f} "
               "reads a frame; from the GPU {:.1f} visible + {:.1f} hidden a frame ({:.0f} % of the GPU answers hidden);"
               "{} ready by age in frames 0/1/2/3+: {}/{}/{}/{}, not ready {}/{}/{}/{}; late reads' issue before: {} "
-              "written, {} not yet, {} none; waited {} times, {:.1f} ms; "
+              "written, {} not yet, {} none; waited {} times, {:.1f} ms; {:.1f} a frame asked again in the same frame; "
               "{} issues inside a recorded command buffer (not answered from the GPU)",
               double(now - prev) / 1e6, frames, per_frame(begun), per_frame(draws), per_frame(reads),
               per_frame(outcome_total[kGpuVisible]), per_frame(outcome_total[kGpuHidden]),
@@ -569,6 +591,7 @@ void Report() {
               st_earlier[2].exchange(0, std::memory_order_relaxed),
               st_waits.exchange(0, std::memory_order_relaxed),
               double(st_wait_us.exchange(0, std::memory_order_relaxed)) / 1000.0,
+              per_frame(st_asked_again.exchange(0, std::memory_order_relaxed)),
               st_recording.exchange(0, std::memory_order_relaxed));
 }
 

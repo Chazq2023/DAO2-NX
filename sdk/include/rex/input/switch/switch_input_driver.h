@@ -50,9 +50,7 @@ class SwitchInputDriver final : public InputDriver {
    * The driver is created without a window; it arrives later through InputSystem::AttachWindow.
    * It is kept to send the menu shortcuts to the UI thread.
    */
-  void OnWindowAvailable(rex::ui::Window* window) override {
-    window_ui_.store(window, std::memory_order_release);
-  }
+  void OnWindowAvailable(rex::ui::Window* window) override;
 
  private:
   // Holds libnx types, which stay out of this header: switch.h declares global
@@ -62,8 +60,10 @@ class SwitchInputDriver final : public InputDriver {
   // All of these require mutex_.
   Slot* FindSlot(DeviceId id);
   void Poll(size_t index);
-  /* SDK menus on the gamepad: L+R+D-pad. See the .cpp. */
+  /* SDK menus on the gamepad: L+R+D-pad. See the .cpp. On the UI thread (UiTick), without mutex_. */
   void DispatchMenuShortcuts(Slot& slot, uint64_t held);
+  /* DA2-NX: reads the pads for the shortcuts on the UI thread, whatever the game's frame rate. */
+  static void UiTick();
   /* The system's controller applet (connect, reorder, split Joy-Cons), on the UI thread. */
   void ShowControllerApplet();
 
