@@ -37,7 +37,10 @@ FSR at CPU 1785 / GPU 768 / RAM 1600 MHz.
    only `shaders.erf`'s 409, and none of the 221 shaders the game asked for was among them. `tools/da2_extract_shaders.py`
    now reads every archive on the disc; with the splash's two from the console (`out/shaders/capture/`) that is 739, and
    all 221 are covered. 739 converted, 11,952 variants, none failed. The four DLC's 1,852 archives hold no shader.
-5. **Playable**: rendering faults, saves, Wwise, movies, the options menu.
+5. **Playable**: rendering faults, saves, Wwise, movies, the options menu. **Run 2** (2026-12-29): character creation at
+   1 fps (each of about 12 occlusion queries a frame was held for 100 ms) and no options menu. **Run 3**: both fixed; 28 to
+   30 fps in character creation, the opening fight and the first dialogue (540p, GPU 26 to 30 ms a frame). Two faults in
+   its screenshots, below: black shapes in the lower part of the screen, and holes in hair and beards.
 6. **Performance** to the targets, then DLC, then the release (source, forwarder and clock profile only).
 
 ## Direct3D
@@ -59,6 +62,22 @@ holds the result, 41 functions and the two state tables, each pinned by patterns
 - Thread names seen in run 1: `DragonAge::StartupThread`, `Eclipse::Update`, `Eclipse::FileIO`, `Eclipse::Streaming`,
   `Eclipse::Network`, `Eclipse::WorkerThread0` and `1`. DAO's core layout by name (`switch_main_core_thread`) needs a
   profile in the game first.
+
+## The scene, as DA2 draws it
+
+- **Two strips.** The scene's colour target is 1280x512 with 2x MSAA. Lines 0 to 511 are drawn and resolved, then 512 to
+  719 into the same EDRAM (`sub_824236E8` begins a strip, `sub_82423960` ends it). The begin's `Clear` is colour only: the
+  depth is cleared by the first strip's last resolve, a colour copy with the flags 0x300. The renderer cleared only the
+  copied surface, so the second strip was tested against the first one's depth (run 3's black shapes). A colour resolve
+  with 0x200 now clears the bound depth surface too (`ResolveStateLocked`).
+- **Hair is drawn twice** (`MultipassHair` in `materialdefinitions.erf`, whose `bmat` entries hold each material's passes and
+  states): first depth only, alpha test >= 255, then the blended strands with LESSEQUAL and no depth write. The two vertex
+  shaders sum the bone weights in different orders. The Xbox 360's dot product does not care, the Switch's rounds after
+  each term: 6% of random skinned vertices came out in two places, and triangles of hair failed against their own depth
+  (run 3's holes). The pass `dotorder` of `tools/deko3d_glsl_opt.py` gives every dot one order, and
+  `tools/vs_position_check.py` compares all vertex shaders: none is left whose passes disagree.
+- **Occlusion queries** are read in a loop by the game itself: a reader that does not wait asks the same query again until
+  it has an answer. `da2_occlusion.cpp` answers the second question in a frame at once.
 
 ## Codegen notes
 

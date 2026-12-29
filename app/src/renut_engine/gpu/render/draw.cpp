@@ -8189,6 +8189,24 @@ void ResolveStateLocked(const u8 *device_state, u32 flags, const ClearRect *sour
     const u32 clear_flags = ((flags & 0x100) ? 1u : 0u) | ((flags & 0x200) ? 0x30u : 0u);
     ClearTargets(t, clear_flags, rect, clear_color ? clear_color : kBlack, clear_depth,
                  clear_stencil, kClearLabel);
+    // DA2-NX (2026-12-29, run 3): a colour resolve that clears depth and stencil (0x200) clears the depth surface that
+    // is bound, not the colour one it copies (RB_COPY_CONTROL: the colour clear is of the copied target, the depth
+    // clear of RB_DEPTH_INFO's). ClearTargets above has no depth in its targets and left it. DA2 draws its scene in
+    // two strips and begins the second with this clear alone (Clear is colour only there): the second strip was tested
+    // against the first one's depth, black shapes of the near things at the top of the screen from line 512 down.
+    if ((flags & 0x200) && !surface->depth) {
+      HostSurface *depth = GetHostSurfaceLocked(device.U32(d3d::kDeviceOffsetDepthStencil));
+      if (depth && depth->depth) {
+        Targets d;
+        d.depth = depth;
+        d.width = depth->width;
+        d.height = depth->height;
+        d.scale = depth->scale;
+        const ClearRect whole{0, 0, int32_t(surface->width), int32_t(surface->height)};
+        ClearTargets(d, 0x30u, ClampRect(source_rect ? source_rect : &whole, d.width, d.height), kBlack, clear_depth,
+                     clear_stencil, kClearLabel);
+      }
+    }
   }
 }
 

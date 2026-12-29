@@ -2018,6 +2018,102 @@ def pass_aw4(text):
     return text[:decl.end()] + '\n' + AW4_DECL + text[decl.end():]
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# pass: dotorder — every dot product of a vertex shader in one order
+
+_POSTFIX_RE = re.compile(r'[A-Za-z_]\w*')
+
+
+def _swizzled(e):
+    """(base, swizzle) of a dot's argument that is one primary with a swizzle at its end, or (e, None)."""
+    m = re.fullmatch(r'(.*)\.([xyzw]{2,4})', e, re.S)
+    if not m:
+        return e, None
+    base = m.group(1)
+    i = 0
+    if base.startswith('('):
+        i = matching(base, 0, '(', ')') + 1
+        if i <= 0:
+            return e, None
+    else:
+        word = _POSTFIX_RE.match(base)
+        if not word:
+            return e, None
+        i = word.end()
+    while i < len(base):
+        if base[i] in '([':
+            i = matching(base, i, base[i], ')' if base[i] == '(' else ']') + 1
+            if i <= 0:
+                return e, None
+        elif base[i] == '.' and _POSTFIX_RE.match(base, i + 1):
+            i = _POSTFIX_RE.match(base, i + 1).end()
+        else:
+            return e, None  # an operator: the swizzle is its last operand's
+    return base, m.group(2)
+
+
+def pass_dotorder(text):
+    """A dot product adds its products in the order x, y, z, w of its uniform (else its vertex input, else its first
+    swizzled argument). DA2-NX (2026-12-29, run 3): the Xbox 360 adds the four products in one adder, so the game's
+    compiler writes a dot's components in any order and two passes of one mesh still meet; uam's is a multiply and
+    multiply-adds, each rounded, in the order written. DA2's hair is drawn twice with different vertex shaders (depth
+    where the texture is opaque, then the strands with LESSEQUAL): the sum of the bone weights was w + z + x + y in one
+    and z + x + y + w in the other, some 6% of the vertices moved by one rounding step, and whole triangles of hair and
+    beard failed against their own depth (skin showed through). invariant (tools/deko3d_glsl.py) keeps the order
+    written; this makes it the same one. tools/vs_position_check.py compares the shaders' positions."""
+    span = main_span(text)
+    if not span:
+        return text
+
+    def constant(e):
+        return re.fullmatch(r'vec[234]\([-\d.]+\)', e) is not None  # the same in every component
+
+    def rank(e, swizzle):
+        if swizzle is None or constant(e):
+            return 9
+        return 0 if re.match(r'g_Ubo\w+\.', e) else 1 if e.startswith('in_var_') else 2
+
+    def permuted(e, base, swizzle, order):
+        if constant(e):
+            return e
+        if swizzle is not None:
+            return base + '.' + ''.join(swizzle[k] for k in order)
+        bare = re.fullmatch(r'\w+', e) or (re.match(r'vec[234]\(', e) and matching(e, 4, '(', ')') == len(e) - 1)
+        return (e if bare else f'({e})') + '.' + ''.join('xyzw'[k] for k in order)
+
+    def rewrite(s):
+        out, at = [], 0
+        for m in re.finditer(r'\bdot\(', s):
+            if m.start() < at:
+                continue  # inside the one before: done with its arguments
+            end = matching(s, m.end() - 1, '(', ')')
+            if end < 0:
+                break
+            args = [rewrite(x.strip()) for x in _split_args(s[m.end():end])]
+            split = [_swizzled(x) for x in args]
+            ranks = [rank(x, w) for x, (_, w) in zip(args, split)]
+            size = max(len(w or '') for _, w in split)
+            if len(args) == 2 and min(ranks) < 9 and size > 2:
+                names = [w or 'xyzw'[:size] for _, w in split]
+
+                def order_by(k):
+                    return sorted(range(size), key=lambda c: ('xyzw'.index(names[k][c]), 'xyzw'.index(names[1 - k][c])))
+
+                keys = [k for k in (0, 1) if ranks[k] == min(ranks)]
+                if min(ranks) == 2 and not any(constant(x) for x in args):
+                    keys = [0, 1]  # two temporaries: either may name the order, so the one that sorts lower does
+                order = min((order_by(k) for k in keys), key=lambda o: sorted(''.join(n[c] for c in o) for n in names))
+                if order != list(range(size)):
+                    args = [permuted(x, b, w, order) for x, (b, w) in zip(args, split)]
+            out += [s[at:m.start()], 'dot(', ', '.join(args), ')']
+            at = end + 1
+        out.append(s[at:])
+        return ''.join(out)
+
+    a, b = span
+    return text[:a] + rewrite(text[a:b]) + text[b:]
+
+
 PASSES = [
     ('scale1', pass_scale1),
     ('fragscale', pass_fragscale),
@@ -2047,12 +2143,13 @@ PASSES = [
     ('bonesel', pass_bonesel),
     ('aw4', pass_aw4),
     ('expspec', pass_expspec),  # DAO-NX (2026-12-29, round 31): constant 913, after every other pass
+    ('dotorder', pass_dotorder),  # DA2-NX (2026-12-29, run 3): last, the other passes know SPIRV-Cross's forms
 ]
 DEFAULT = ','.join(name for name, _ in PASSES)
 
 
 # The passes for one stage only.
-STAGE_OF = {'expspec': 'frag', 'bonesel': 'vert', 'aw4': 'vert', 'lightbranch': 'frag', 'nullps': 'frag', 'gpr32': 'frag', 'earlyz': 'frag', 'txq': 'frag', 'alpha': 'frag', 'alphamask': 'frag', 'earlyhoist': 'frag', 'tess': 'vert', 'vsout': 'vert', 'vszero': 'vert', 'pszero': 'frag'}
+STAGE_OF = {'dotorder': 'vert', 'expspec': 'frag', 'bonesel': 'vert', 'aw4': 'vert', 'lightbranch': 'frag', 'nullps': 'frag', 'gpr32': 'frag', 'earlyz': 'frag', 'txq': 'frag', 'alpha': 'frag', 'alphamask': 'frag', 'earlyhoist': 'frag', 'tess': 'vert', 'vsout': 'vert', 'vszero': 'vert', 'pszero': 'frag'}
 
 
 def optimise(text, passes=DEFAULT, stage=None, name=None):
