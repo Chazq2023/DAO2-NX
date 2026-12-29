@@ -14,7 +14,7 @@
 #
 # The toolchain (README, "Building", step 0) must be installed first. Every step that already has its output is
 # skipped, so the script can be run again after an interruption or a `git pull`: the NRO is always brought up to date
-# (only what changed is compiled again). The first run takes about 2.5 hours.
+# (only what changed is compiled again). The first run takes about 1 to 1.5 hours.
 #
 # Output: out/release_sd/, the layout of the SD card's root (switch/da2-nx/: da2.nro, the shader files, game_root/
 # and, with --dlc, da2/ with the DLC). On APFS its files are clones of the build's: no extra space.
@@ -130,8 +130,8 @@ sys.exit(1)
 EOF
 ) || die "no Title Update package for media ID $MEDIA in $TU"
   echo "   title update package: $(basename "$TU_PKG")"
-  run "extracting the disc (6.5 GB)" python3 tools/extract_iso.py "$DISC"
-  run "adding title update" python3 tools/stfs_extract.py "$TU_PKG" assets/game_root
+  run "extracting the disc (6 GB)" python3 tools/extract_iso.py "$DISC"
+  run "adding the title update" python3 tools/stfs_extract.py "$TU_PKG" assets/game_root
   have_game || die "assets/game_root is incomplete after the extraction"
 fi
 
@@ -141,16 +141,16 @@ if [ -x sdk/out/mac-amd64/Release/rexglue ] && [ "$FRESH" = 0 ]; then skip "rexg
 else run "building rexglue" bash tools/mac/build_rexglue.sh; fi
 
 # --- 4. The game's code as C++ ---------------------------------------------------------------------------------
-step "4/9 translating the game's program to C++ (~25 min)"
+step "4/9 translating the game's program to C++ (~15 min)"
 if [ -f app/generated/default/codegen.build.stamp ] && [ "$FRESH" = 0 ] &&
    [ app/generated/default/codegen.build.stamp -nt assets/game_root/default.xexp ]; then
   skip "app/generated"
 else run "codegen (log: out/codegen.log, out/post_codegen.log)" bash tools/mac/codegen.sh; fi
 
 # --- 5. Shaders ----------------------------------------------------------------------------------------------------
-step "5/9 the game's shaders (~20 min)"
+step "5/9 the game's shaders (~15 min)"
 if ls out/shaders/dump/*.bin > /dev/null 2>&1 && [ "$FRESH" = 0 ]; then skip "out/shaders/dump"
-else run "extracting the shaders from shaders.erf" python3 tools/da2_extract_shaders.py; fi
+else run "extracting the shaders from the game's archives" python3 tools/da2_extract_shaders.py; fi
 if [ -x out/deko3d_tools/uam-build/uam ] && [ -x out/deko3d_tools/xenos-build/XenosRecomp/XenosRecomp ] &&
    [ -x out/deko3d_tools/spirv-cross-build/spirv-cross ] && [ "$FRESH" = 0 ]; then
   skip "shader tools"
@@ -161,7 +161,7 @@ if [ -f "$REL/shader_cache_switch.cpp" ] && [ -f "$REL/sd/deko3d_shaders.bin.idx
 else run "converting and precompiling (log: out/shaders/build.log)" bash tools/mac/build_shaders.sh; fi
 
 # --- 6. The NRO ----------------------------------------------------------------------------------------------------
-step "6/9 the NRO (first time ~1.5-2 h, then minutes)"
+step "6/9 the NRO (first time 20-30 min, then less)"
 run "DEV=0 build_switch.sh (log: out/nx-build.log)" env DEV=0 JOBS="$JOBS_ARG" bash tools/mac/build_switch.sh
 [ "$DRY" = 1 ] || [ -f out/sd/switch/da2-nx/da2.nro ] || die "no out/sd/switch/da2-nx/da2.nro after the build"
 

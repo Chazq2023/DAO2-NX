@@ -49,7 +49,7 @@ OUT_SD="$ROOT/out/sd/switch/da2-nx"
 check_inputs() {
   [ -f "$ROOT/app/generated/rexglue.cmake" ] || { echo "app/generated missing: bash tools/mac/codegen.sh"; exit 1; }
   [ -f "$ROOT/sdk/thirdparty/fmt/CMakeLists.txt" ] || { echo "sdk/thirdparty incomplete: python3 tools/fetch_thirdparty.py"; exit 1; }
-  [ -f "$DEVKITPRO/libnx/switch.specs" ] || { echo "devkitPro missing in $DEVKITPRO: see docs/plan.md, macOS toolchain"; exit 1; }
+  [ -f "$DEVKITPRO/libnx/switch.specs" ] || { echo "devkitPro missing in $DEVKITPRO: README, \"Building\", step 0"; exit 1; }
   [ -x "$ROOT/out/deko3d_tools/uam-build/uam" ] || { echo "host shader tools missing: bash tools/mac/build_deko_tools.sh"; exit 1; }
   # FFmpeg's config.h for Horizon (upstream's says "no config" there); tools/nx/build_switch.sh copied it at sync.
   cmp -s "$ROOT/tools/nx/ffmpeg_config.h" "$ROOT/sdk/thirdparty/FFmpeg/config.h" ||

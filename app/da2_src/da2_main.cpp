@@ -175,9 +175,8 @@ class Da2App : public rex::ReXApp {
            // Run 4's profile: the game thread is Eclipse::Update as in DAO (45-62 % of a core, the busiest guest thread),
            // so it has core 0 alone, as there (switch_main_core_thread, the SDK's xthread.cpp); the others share the rest.
            "switch_main_core_thread = \"Eclipse::Update\"\n"
-           // The test builds' GPU profile, until the scene's shaders are ranked by their real cost: one frame in 30 timed
-           // per pass and pixel shader, a table every 10 s in the log. Off in a release.
-           "renut_gpu_profile = 10\nbanjo_renut_diag_gpu_shaders = true\n"
+           // The GPU profile (one frame in 30 timed per pass and pixel shader, a table every 10 s in the log) is for test
+           // builds: renut_gpu_profile = 10 and banjo_renut_diag_gpu_shaders = true in da2.toml.
            // The game's data is over FAT32's 4 GB file limit, so the console's single-file pack builder always gives up,
            // after listing the whole folder (DAO: 90 s). A split pack built on the computer
            // (tools/build_asset_pack.py --split-mb) is still mounted when present: asset_pack stays on.

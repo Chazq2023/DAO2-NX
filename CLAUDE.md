@@ -8,7 +8,9 @@ the game and the status are in [docs/plan.md](docs/plan.md). Folders and address
 
 - **Nothing from the game is ever committed**: no game files, no generated C++, no converted shaders, no NRO.
   `.gitignore` covers them; never force-add. Before every commit: `git add ...`, then `python3 tools/check_commit.py`,
-  which scans the staged content; before a push, `python3 tools/check_commit.py --tree HEAD`.
+  which scans the staged content; before a push, `python3 tools/check_commit.py --all` (every commit, not only the
+  newest) and `python3 tools/check_against_game.py` (the same files against your own copy of the game). The hooks in
+  `tools/hooks` do both by themselves: `git config core.hooksPath tools/hooks`, once per clone.
 - Nothing personal is committed either: no absolute home paths, e-mail or network addresses.
 - The extracted game goes to `assets/game_root/` (ignored).
 - The parent port is DAO-NX (Dragon Age: Origins), itself from Lazarus (Mass Effect 2). When code is taken from another

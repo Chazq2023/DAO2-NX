@@ -1,6 +1,6 @@
-# DAO-NX: the macOS (Intel) host toolchain. Source it: `. tools/mac/env.sh`
+# DAO2-NX: the macOS (Intel) host toolchain. Source it: `. tools/mac/env.sh`
 #
-# Why these choices (docs/plan.md, "macOS toolchain"):
+# Why these choices:
 #  - cmake and ninja come from Python wheels: Homebrew has no Intel bottles on this macOS ("Tier 3").
 #  - LLVM 19.1.7 (the last official macOS-X64 release) compiles: Apple clang 16's libc++ lacks std::atomic_ref.
 #  - lld links: Apple's ld loads LLVM's libLTO, which pulls in LLVM's libc++ and aborts.
@@ -9,7 +9,7 @@
 
 #
 # The toolchain folder (README, "Building"): DA2_TOOLCHAIN, by default a folder called toolchain next to the repository
-# (<parent>/DAO-NX and <parent>/toolchain), holding venv/ (cmake, ninja, xxhash) and LLVM-19.1.7-macOS-X64/.
+# (<parent>/DAO2-NX and <parent>/toolchain), holding venv/ (cmake, ninja, xxhash) and LLVM-19.1.7-macOS-X64/.
 # The macOS SDK: DA2_MACOS_SDK, by default 15.2 when the Command Line Tools have it (the tested one), else the
 # current one (xcrun --show-sdk-path).
 _da2_root=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../.." && pwd)
@@ -28,5 +28,5 @@ export PATH="$DA2_TOOLCHAIN/venv/bin:$PATH"
 export DEVKITPRO=${DEVKITPRO:-/opt/devkitpro}
 
 for tool in "$DA2_LLVM/bin/clang++" "$DA2_TOOLCHAIN/venv/bin/cmake" "$DA2_TOOLCHAIN/venv/bin/ninja"; do
-  [ -x "$tool" ] || echo "da2 env: missing $tool (see docs/plan.md, macOS toolchain)" >&2
+  [ -x "$tool" ] || echo "da2 env: missing $tool (README, \"Building\", step 0)" >&2
 done
