@@ -122,3 +122,6 @@ __pycache__/
 
 # The forwarder's loader, a clone of Forwarder-Mod (README, "The forwarder")
 /forwarder/loader/
+
+# This machine only: folders, addresses (CLAUDE.md is committed, this is not)
+CLAUDE.local.md
