@@ -14,8 +14,7 @@
 #            the host's thread count (12 here) is the limit, not memory.
 #   BUILD_DIR (default out/nx-dev, or out/nx with DEV=0) the build folder: a second build can compile beside one
 #            that is still linking.
-#   DA2_RENUT_GAME_HOOKS (default OFF until DA2's Direct3D is mapped)  Renut's hooks on the game's own Direct3D; OFF: the
-#            renderer-only build of milestone 1.
+#   DA2_RENUT_GAME_HOOKS (default ON)  Renut's hooks on the game's own Direct3D; OFF: the renderer without them.
 #   PGO=generate|use (default none), PGO_DIR (default out/pgo/profile): profile-guided builds, as Lazarus's docs/pgo.md.
 #            generate: an instrumented NRO (out/nx-pgogen, no LTO) that writes pgo/sa2_pgo_<N>.stream next to itself
 #            every 2 minutes and on HOME; bash tools/mac/pgo_merge.sh <folder with the streams> turns them into the
@@ -33,7 +32,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 . "$ROOT/tools/mac/env.sh"
 JOBS=${JOBS:-6}
 LTO_JOBS=${LTO_JOBS:-6}
-HOOKS=${DA2_RENUT_GAME_HOOKS:-OFF}
+HOOKS=${DA2_RENUT_GAME_HOOKS:-ON}
 if [ "${DEV:-1}" = 1 ]; then BUILD="$ROOT/out/nx-dev"; LTO=OFF; else BUILD="$ROOT/out/nx"; LTO=ON; fi
 PGO=${PGO:-}
 PGO_DIR=${PGO_DIR:-$ROOT/out/pgo/profile}

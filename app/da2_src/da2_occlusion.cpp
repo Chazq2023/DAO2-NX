@@ -3,9 +3,9 @@
 // around the draws of an open guest query, the guest query answered from their results) without its Umbra parts.
 //
 // WHAT DAO DOES (TU7, from the generated code)
-//   IDirect3DQuery9::Issue = sub_82D90AA0(query, flags): flags bit 1 = D3DISSUE_BEGIN, bit 0 = D3DISSUE_END. Query: +0
+//   IDirect3DQuery9::Issue = sub_82624FB8(query, flags): flags bit 1 = D3DISSUE_BEGIN, bit 0 = D3DISSUE_END. Query: +0
 //   device, +4 type (9 = occlusion). On the console the GPU writes the ZPASS sample counts GetData sums.
-//   GetData = sub_82D90D28(query, pData, size, flags). Its one caller is sub_8269E8B8(this, id, pData, wait), reached
+//   GetData = sub_82625268(query, pData, size, flags). Its one caller is sub_8242C1A8(this, id, pData, wait), reached
 //   only through a table: GetData(query, pData, 4, D3DGETDATA_FLUSH); while it answers S_FALSE it calls again when its
 //   wait byte is 1, else it returns 0 ("no result yet") and the game asks again later.
 //
@@ -251,7 +251,7 @@ std::atomic<uint64_t> st_earlier[3];  // a late read's issue before: 0 ready, 1 
 std::atomic<uint64_t> g_budget_frame{0};
 std::atomic<int64_t> g_budget_spent_us{0};
 
-thread_local int t_wait = -1;  // sub_8269E8B8's wait byte around its GetData (1 waits, 0 not), -1 elsewhere
+thread_local int t_wait = -1;  // sub_8242C1A8's wait byte around its GetData (1 waits, 0 not), -1 elsewhere
 
 bool Enabled() {
   int e = g_enabled.load(std::memory_order_relaxed);
@@ -583,9 +583,9 @@ void Install() {
 
 }  // namespace
 
-// IDirect3DQuery9::Issue(query, flags) [sub_82D90AA0; ME2 sub_82A90458]. Its two direct callers call it through this
+// IDirect3DQuery9::Issue(query, flags) [sub_82624FB8; ME2 sub_82A90458]. Its two direct callers call it through this
 // hook since tools/direct_calls.py saw its address here (post-codegen: python3 tools/direct_calls.py --redo).
-BANJO_RENUT_HOOK_RAW(sub_82D90AA0) {
+BANJO_RENUT_HOOK_RAW(sub_82624FB8) {
   const uint32_t query = ctx.r3.u32, flags = ctx.r4.u32;
   if (query && (flags & 3) && LoadBE(base, query + 4) == 9 && Enabled()) {
     Install();
@@ -613,14 +613,14 @@ BANJO_RENUT_HOOK_RAW(sub_82D90AA0) {
       }
     }
   }
-  __imp__sub_82D90AA0(ctx, base);
+  __imp__sub_82624FB8(ctx, base);
 }
 
-// HRESULT IDirect3DQuery9::GetData(D3DQuery*, void* pData, DWORD size, DWORD flags) [sub_82D90D28; ME2 sub_82A906E0]:
+// HRESULT IDirect3DQuery9::GetData(D3DQuery*, void* pData, DWORD size, DWORD flags) [sub_82625268; ME2 sub_82A906E0]:
 // for an occlusion query (type word +4 = 9) the count from the host queries (see above), "visible" (a large count)
 // when it cannot be had, or S_FALSE with nothing written for a reader that does not wait. Other query types keep
 // DAO's own GetData.
-BANJO_RENUT_HOOK_RAW(sub_82D90D28) {
+BANJO_RENUT_HOOK_RAW(sub_82625268) {
   const uint32_t query = ctx.r3.u32, out = ctx.r4.u32, size = ctx.r5.u32;
   if (query && LoadBE(base, query + 4) == 9) {
     const Reply reply = Enabled() ? Answer(query) : Reply{};
@@ -635,14 +635,14 @@ BANJO_RENUT_HOOK_RAW(sub_82D90D28) {
     ctx.r3.u64 = 0;  // S_OK
     return;
   }
-  __imp__sub_82D90D28(ctx, base);
+  __imp__sub_82625268(ctx, base);
 }
 
-// DAO's occlusion result read [sub_8269E8B8(this, id, pData, wait)], reached only through a table: its wait byte for
+// DAO's occlusion result read [sub_8242C1A8(this, id, pData, wait)], reached only through a table: its wait byte for
 // the GetData inside (see above).
-BANJO_RENUT_HOOK_RAW(sub_8269E8B8) {
+BANJO_RENUT_HOOK_RAW(sub_8242C1A8) {
   const int saved = t_wait;
   t_wait = (ctx.r6.u32 & 0xFF) == 1 ? 1 : 0;
-  __imp__sub_8269E8B8(ctx, base);
+  __imp__sub_8242C1A8(ctx, base);
   t_wait = saved;
 }

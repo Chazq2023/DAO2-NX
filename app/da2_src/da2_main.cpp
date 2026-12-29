@@ -4,10 +4,8 @@
 // ME2's own: the ME1 import, the gyro rows, Wwise's thread priorities, the PC-only native PM4 renderer. The project is
 // still named "sa2" for the generated files (app/da2_manifest.toml).
 //
-// Milestone 1 (docs/plan.md): the renderer starts (deko3d on the Switch, its overlay and presenter work) but takes over
-// no guest function: RENUT_GAME_HOOKS=0 (app/CMakeLists.txt) until its hooks point at DA2's own Direct3D. The game runs
-// its own Direct3D against Renut's graphics system and is expected to stop at the first GPU fence; the log shows how far
-// it got.
+// The renderer takes over DA2's own Direct3D (RENUT_GAME_HOOKS, app/CMakeLists.txt; tools/da2_d3d_map.py). Built with
+// DA2_RENUT_GAME_HOOKS=OFF it starts but takes over no guest function, and the game stops at its first GPU fence.
 
 #include "generated/default/sa2_init.h"
 
@@ -141,7 +139,7 @@ class Da2App : public rex::ReXApp {
 #else
            "renut_gpu_backend = \"vulkan\"\n"
 #endif
-           "input_xbox_layout = true\ndao_shared_input = true\nlicense_mask = 0xFFFFFFFF\n"
+           "input_xbox_layout = true\nda2_shared_input = true\nlicense_mask = 0xFFFFFFFF\n"
            "sa2_renut_msaa = 0\nswitch_profile_report = true\n"
            // A and B as the Switch names them (the Switch's A confirms, as the 360's A); X and Y stay by position.
            "input_p1_a = \"A\"\ninput_p1_b = \"B\"\ninput_p2_a = \"A\"\ninput_p2_b = \"B\"\n"
@@ -157,9 +155,8 @@ class Da2App : public rex::ReXApp {
            // gpu-fsr-shadows: L+R+Minus opens DAO's options menu (da2_options_menu.cpp: shadows, render resolution,
            // frame counter; touch or controller; Save writes them into da2.toml).
            "input_app_menu_shortcut = true\n"
-           // The user's goal is a locked 30 fps: every frame released 1/30 s apart (me2_fps_limit, aligned to the
-           // display's refreshes by banjo_display_sync). The game's own pacing reads the presentation interval at ME2's
-           // device offset, which DAO's device need not share: its menus ran at 60 fps (run 18).
+           // The goal is a locked 30 fps: every frame released 1/30 s apart (me2_fps_limit, aligned to the display's
+           // refreshes by banjo_display_sync).
            "me2_fps_limit = 30\n"
            // da2_renut_ui_sticky_starters (the gameplay tonemaps' shader hashes): DAO's were AF92E47DE49CDD63 and
            // 111D84A75A5C3A56; DA2's come from the first runs that draw.
@@ -167,13 +164,11 @@ class Da2App : public rex::ReXApp {
            // busiest threads every 1 ms, and the game's file threads whatever their CPU: exact call trees
            // (logs/rex/rex_stacks.log) and enough samples inside each long frame (da2_frame_diag.cpp). Off, nothing.
            "switch_profile_stacks_top = 3\n"
-           "switch_profile_stacks_always = \"Eclipse::FileIO,Eclipse::Streaming\"\n"
-           // cpu-pgo (2026-12-28, run 22's fight at CPU 1224 MHz, 23.4 fps): the game thread Eclipse::Update was 98 %
-           // runnable but on a core only 91 %; the frame waits for it. It gets core 0 alone, the other guest threads
-           // cores 1-2 (Renut's render thread is on core 1). The SDK's xthread.cpp, switch_main_core_thread.
-           "switch_main_core_thread = \"Eclipse::Update\"\n"
-           // The game's data is 6.4 GB, over FAT32's 4 GB file limit, so the console's single-file pack builder always
-           // gives up, after 90 s of listing the folder (run 1, 2026-12-28). A split pack built on the computer
+           // DAO gave its game thread, Eclipse::Update, core 0 alone (switch_main_core_thread, the SDK's xthread.cpp) and
+           // sampled its file threads by name. DA2 names only DragonAge::StartupThread, UmbraAPIThread and
+           // UmbraWorkThread, so both stay unset until a profile shows which of its threads the frame waits for.
+           // The game's data is over FAT32's 4 GB file limit, so the console's single-file pack builder always gives up,
+           // after listing the whole folder (DAO: 90 s). A split pack built on the computer
            // (tools/build_asset_pack.py --split-mb) is still mounted when present: asset_pack stays on.
            "asset_pack_build = false\n"
            // ME2's watch marks (me2_renut_watch_chunks): a draw's device delta compares only the 64-byte chunks that
@@ -192,7 +187,7 @@ class Da2App : public rex::ReXApp {
   void OnPostInitLogging() override {
     sa2::enh::Resolve();
     REXLOG_INFO("[da2] Dragon Age II (4541090B, title update 0.0.3.2) on Renut; game hooks {}; built {} {}",
-                RENUT_GAME_HOOKS ? "on" : "OFF (milestone 1: no guest function taken over)", __DATE__, __TIME__);
+                RENUT_GAME_HOOKS ? "on" : "OFF (no guest function taken over)", __DATE__, __TIME__);
 #if __has_include("da2_build_stamp.h")
 #include "da2_build_stamp.h"
     REXLOG_INFO("[da2] build stamp {}", DA2_BUILD_STAMP);
@@ -396,4 +391,4 @@ class Da2App : public rex::ReXApp {
 #endif
 };
 
-REX_DEFINE_APP(dao, Da2App::Create)
+REX_DEFINE_APP(da2, Da2App::Create)

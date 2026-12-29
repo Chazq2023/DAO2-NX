@@ -5,8 +5,18 @@
 #     of these registers before writing it needs share_registers in da2_overrides.toml: tools/read_before_write.py on
 #     code generated with these options lists them;
 #   - the flush-mode options (fp_*), exact by the SDK's tests.
-#   - non_argument_as_local (r0, r2, r11, r12, f0, v32-v63 as locals): needs the keep list of DA2's own functions from
-#     tools/non_argument_audit.py, run on code generated without the option. Off until that list exists.
+#   - non_argument_as_local (r0, r2, r11, r12, f0, v32-v63 as locals), with the functions below that keep them in ctx.
+#
+# What the audits of DA2's code say (2026-12-29, on code generated without non_argument_as_local; noreturn seeds
+# 82AE3CE0 throw, 82AD9C80 KeBugCheck, 82AE5440, 82AF0D40 terminate, 82AE0CE0 longjmp):
+#   - tools/read_before_write.py: no fragment split off its owner. What it lists is harmless with a zeroed local: 828092D8
+#     (saves r14-r31 itself: error paths of the shader compiler), 82AF3ED4 (data), 82AFBE00 and 82AFC190 (x ^ x),
+#     82C4F218 (subfe x,x,x: the carry only), 82CD7B38 (PhysX: reads v120/v121 unset in the original as well; none of
+#     its direct callers uses them).
+#   - tools/non_argument_audit.py: r12 is an argument of 82 EH funclets (marked by the generator from the EH tables) and
+#     of the stack probe. Two C runtime functions pass it through an indirect jump. All v60-v63 entries come from
+#     824B8450 (std::map operator[]: it inserts an uninitialised matrix that its caller fills). The r11 results come
+#     from 8275F8B8, which never returns (longjmp).
 cr_as_local = true
 ctr_as_local = true
 xer_as_local = true
@@ -23,4 +33,12 @@ fp_mode_lookahead_past_branch = false
 fcti_inline = true
 fp_copy_pairs = true
 div_inline = true
-non_argument_as_local = false
+non_argument_as_local = true
+# The stack probe (frame size in r12), _CallSettingFrame and the C++ EH continuation jump (frame in r12).
+non_argument_as_local_keep = [0x82ADBB94, 0x82AF3CF0, 0x82AD7EC4]
+
+# The C runtime's setjmp and longjmp (the linked HLSL compiler, libpng, libjpeg and others leave their error paths with
+# them): host setjmp / longjmp plus a copy of the context. A C++ local changed after setjmp has no defined value after
+# longjmp, so the ten callers of setjmp keep their registers in ctx (share_registers in da2_overrides.toml).
+setjmp_address = 0x82AE1110
+longjmp_address = 0x82AE0CE0

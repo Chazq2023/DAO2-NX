@@ -28,14 +28,40 @@ FSR at CPU 1785 / GPU 768 / RAM 1600 MHz.
 ## Phases
 
 1. **Base and codegen**: DAO-NX's tree, DA2's manifest, overrides and options; the generator runs clean.
-2. **Milestone 1**: an NRO that boots and logs, with Renut's game hooks off (`DA2_RENUT_GAME_HOOKS=OFF`).
-3. **Direct3D map** for XDK 11775 (`tools/da2_d3d_map.py`): the functions, the device layout, the signatures.
-   `da2_hook_map.h`, the hooks in `app/src/renut_engine/gpu/d3d/hooks/` and `da2_occlusion.cpp` still hold DAO's.
+2. **Direct3D map** for XDK 11775 (`tools/da2_d3d_map.py`): the functions, the device layout, the signatures, and the
+   hooks on them (below). Written; not run yet.
+3. **Milestone 1**: an NRO that builds, boots and logs. The hooks are on (`DA2_RENUT_GAME_HOOKS`, default ON): the map was
+   ready before the first build, so DAO's step with the hooks off is skipped.
 4. **Shaders**: `out/shaders/dump/` through XenosRecomp, SPIRV-Cross and uam into the package beside the NRO.
 5. **Playable**: rendering faults, saves, Wwise, movies, the options menu.
 6. **Performance** to the targets, then DLC, then the release (source, forwarder and clock profile only).
+
+## Direct3D
+
+DA2's Direct3D (XDK 11775) is DAO's (XDK 8276) with a few additions. DAO's functions were matched to DA2's by instruction
+sequence (521 of 821 have one clear counterpart) and the matched pairs gave every device offset. `tools/da2_d3d_map.py`
+holds the result, 41 functions and the two state tables, each pinned by patterns that match one function only; it writes
+`da2_hook_map.h`, whose hashes the `Direct3D_CreateDevice` hook checks at start-up.
+
+- Device: 24,320 bytes (DAO 24,064). The fields are DAO's in DAO's order. Up to 11344 nothing moves; after that the
+  offsets grow by 168 to 224 (the table is in the tool).
+- No predicated tiling: `BeginTiling` / `EndTiling` are not linked, so DAO's hooks for them are gone.
+- `D3DDevice_Resolve` is a small wrapper with DAO's eleven arguments. The body behind it has two more, so the hook must
+  be on the wrapper.
+- Creation has one more step (the counter markers, two blocks) and allocates the fence words in another place.
+- `Swap` calls a function pointer at +13724 at its end; nothing in the game sets it.
+- Occlusion queries: DA2's reader (`sub_8242C1A8`) has DAO's arguments (this, id, result, wait) and gives up after 100 ms
+  with "visible".
+- Thread names: DA2 names only `DragonAge::StartupThread`, `UmbraAPIThread` and `UmbraWorkThread`. DAO's core layout by
+  name (`switch_main_core_thread`) needs a profile first.
 
 ## Codegen notes
 
 - Five branch targets outside every function, 256 functions reached only through a pointer, and one jump table read past
   its end (`sub_821AA388`): all in `app/da2_overrides.toml`, each with its evidence.
+- Register audits (`tools/read_before_write.py`, `tools/non_argument_audit.py`): no function is a fragment of another. The
+  exception funclets are marked by the generator. Three C runtime functions keep `r12` in the context (the stack probe and
+  the two C++ exception dispatchers): `app/da2_codegen_flavor.toml` has the list and the evidence.
+- `setjmp` (`sub_82AE1110`) and `longjmp` (`sub_82AE0CE0`) are the host's, declared in the same file. The linked HLSL
+  compiler ends every error with a `longjmp`, and the image libraries do too. The ten callers of `setjmp` keep their
+  registers in the context, so `longjmp` brings them back.

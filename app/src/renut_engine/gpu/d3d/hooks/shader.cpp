@@ -485,24 +485,24 @@ void RegisterGuestDeclaration(u32 declaration_va, const GuestVertexElement *elem
 
 // me2-nx-deko (2026-10-25): Mass Effect 2's (XDK 2.0.8955), the same object layout (D3D_ME2_RENUT.md).
 // DAO-NX (2026-12-28): Dragon Age: Origins' (XDK 2.0.8276) at its own addresses (tools/da2_d3d_map.py; ME2's in
-// parentheses), the same object layout: CreateVertexShader sub_82D96298 copies the container to +872 (`li r5,872`) and
+// parentheses), the same object layout: CreateVertexShader sub_82621090 copies the container to +872 (`li r5,872`) and
 // XGRegisterVertexShader stores the physical part at +32; XGRegisterPixelShader stores it at +24.
-REX_EXTERN(__imp__sub_82D961A0);  // (82A93298)
-REX_EXTERN(__imp__sub_82D94558);  // (82A92FB0)
-REX_EXTERN(__imp__sub_82D949C8);  // (82A93650)
-REX_EXTERN(__imp__sub_82D97568);  // (82AA7D78)
+REX_EXTERN(__imp__sub_82620F98);  // (82A93298)
+REX_EXTERN(__imp__sub_8261F380);  // (82A92FB0)
+REX_EXTERN(__imp__sub_8261F7F0);  // (82A93650)
+REX_EXTERN(__imp__sub_82622348);  // (82AA7D78)
 
 // void D3DVertexShader_Bind(D3DVertexShader *pShader, D3DVertexDeclaration *pDecl, const DWORD *pStreamStrides,
-//     D3DPixelShader *pPixelShader) [sub_82D97568; ME2 sub_82AA7D78; N&B 0x82656A68 takes (pShader, Flags, pDecl,
-//     pStrides, Index)]: DAO's reads pDecl+28 from r4 as ME2's (its only caller is the shader flush sub_82D97F80).
+//     D3DPixelShader *pPixelShader) [sub_82622348; ME2 sub_82AA7D78; N&B 0x82656A68 takes (pShader, Flags, pDecl,
+//     pStrides, Index)]: DAO's reads pDecl+28 from r4 as ME2's (its only caller is the shader flush sub_82622D28).
 // UE3's RHI (sub_827D1xxx) binds each vertex shader to its declaration once and then draws with no declaration set
 // (device +11824 = 0: the shader flush sub_82AA7408 then keeps the shader's last binding). The shader's vertex inputs
 // are left unformatted (format 0) by the compiler, so without the bound declaration the draws had no vertex input at
 // all: every position (0,0,0,0), nothing rasterised, the frame stayed as cleared (white). The strides are in bytes,
 // indexed by stream (the original stores them >> 2).
-BANJO_RENUT_HOOK_RAW(sub_82D97568) {
+BANJO_RENUT_HOOK_RAW(sub_82622348) {
   const u32 shader_va = ctx.r3.u32, declaration_va = ctx.r4.u32, strides_va = ctx.r5.u32;
-  __imp__sub_82D97568(ctx, base);
+  __imp__sub_82622348(ctx, base);
   if (!shader_va || !declaration_va)
     return;
   u32 strides[d3d::kMaxStreams] = {};
@@ -531,28 +531,28 @@ BANJO_RENUT_HOOK_RAW(sub_82D97568) {
   });
 }
 
-// void XGRegisterVertexShader(D3DVertexShader*, void *pPhysicalPart) [sub_82D961A0; ME2 sub_82A93298; N&B 0x8264E350; MGR 826AC4D0]:
+// void XGRegisterVertexShader(D3DVertexShader*, void *pPhysicalPart) [sub_82620F98; ME2 sub_82A93298; N&B 0x8264E350; MGR 826AC4D0]:
 // type 6, the physical part at +32, the container at +872 (CreateVertexShader sub_82A93390 copies it there first).
-BANJO_RENUT_HOOK_RAW(sub_82D961A0) {
+BANJO_RENUT_HOOK_RAW(sub_82620F98) {
   const u32 shader = ctx.r3.u32, physical = ctx.r4.u32;
-  __imp__sub_82D961A0(ctx, base);
+  __imp__sub_82620F98(ctx, base);
   RegisterGuestShader(shader, physical, false);
 }
 
-// void XGRegisterPixelShader(D3DPixelShader*, void *pPhysicalPart) [sub_82D94558; ME2 sub_82A92FB0; N&B 0x8264E208; MGR 826ABBA8]:
+// void XGRegisterPixelShader(D3DPixelShader*, void *pPhysicalPart) [sub_8261F380; ME2 sub_82A92FB0; N&B 0x8264E208; MGR 826ABBA8]:
 // type 7, the physical part at +24.
-BANJO_RENUT_HOOK_RAW(sub_82D94558) {
+BANJO_RENUT_HOOK_RAW(sub_8261F380) {
   const u32 shader = ctx.r3.u32, physical = ctx.r4.u32;
-  __imp__sub_82D94558(ctx, base);
+  __imp__sub_8261F380(ctx, base);
   RegisterGuestShader(shader, physical, true);
 }
 
 // void the vertex declaration's initialization (const D3DVERTEXELEMENT9 *pElements, D3DVertexDeclaration *pDecl)
-// [sub_82D949C8; ME2 sub_82A93650; MGR's CreateVertexDeclaration 826AC108 returns its object instead]: ME2's three creators allocate the
+// [sub_8261F7F0; ME2 sub_82A93650; MGR's CreateVertexDeclaration 826AC108 returns its object instead]: ME2's three creators allocate the
 // object and call this one; it counts the elements (to Stream 0xFF) and copies them to +52.
-BANJO_RENUT_HOOK_RAW(sub_82D949C8) {
+BANJO_RENUT_HOOK_RAW(sub_8261F7F0) {
   const u32 elements_va = ctx.r3.u32, declaration = ctx.r4.u32;
-  __imp__sub_82D949C8(ctx, base);
+  __imp__sub_8261F7F0(ctx, base);
   if (const auto *elements = declaration ? GuestPtr<const GuestVertexElement>(elements_va) : nullptr)
     RegisterGuestDeclaration(declaration, elements);
 }

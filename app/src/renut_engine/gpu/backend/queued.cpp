@@ -352,7 +352,7 @@ constexpr u32 DeltaChunkSize(u32 i) {
 // swap flags: the hooks read and write them on the live device). Their chunks are not compared; the render thread's
 // device keeps them as the frame's whole copy had them.
 constexpr u32 kDeltaUnreadEnd = kDeltaVertexF - 0x300;  // 0x480: the fetch constants' start
-constexpr u32 kDeltaPrivateUnreadBegin = 10880, kDeltaPrivateUnreadEnd = 11776;  // me2-nx-deko: N&B/ME2 10880 to the 64-byte chunk before the vertex declaration (11824)
+constexpr u32 kDeltaPrivateUnreadBegin = 10880, kDeltaPrivateUnreadEnd = 11968;  // DAO2-NX: to the start of the 64-byte chunk with the vertex declaration word (11992)
 constexpr bool DeltaChunkRead(u32 i) {
   const u32 at = DeltaChunkOffset(i);
   return !(at < kDeltaUnreadEnd || (at >= kDeltaPrivateUnreadBegin && at + 64 <= kDeltaPrivateUnreadEnd));
@@ -382,9 +382,9 @@ constexpr DeltaChunkList MakeDeltaChunkList(bool narrow) {
 }
 constexpr DeltaChunkList kDeltaAllChunks = MakeDeltaChunkList(false);
 constexpr DeltaChunkList kDeltaReadChunks = MakeDeltaChunkList(true);
-// me2-nx-deko: 12 of the 30 head chunks (from 0x480) + 27 of the 41 tail chunks (10112-12719 without 10880-11775).
+// DAO2-NX: 12 of the 30 head chunks (from 0x480) + 27 of the 44 tail chunks (10112-12887 without 10880-11967).
 static_assert(kDeltaReadChunks.count == 39);
-// Only the device's last chunk is short (48 bytes), and it is the last entry of both lists.
+// Only the device's last chunk is short (24 bytes), and it is the last entry of both lists.
 static_assert(kDeltaReadChunks.whole == 38 && kDeltaAllChunks.whole == kDeltaAllChunks.count - 1);
 // Whether device byte 'at' is one the render thread reads (the verify mode compares those).
 constexpr bool DeltaByteRead(u32 at) {
@@ -395,7 +395,7 @@ constexpr bool DeltaByteRead(u32 at) {
 // chunk b below the float constants and b - 128 from the bool constants on (the float constants go by m_Pending).
 constexpr u32 kWatchTailFirst = kDeltaTailBegin / kDeltaUnitBytes;  // 158
 static_assert(kDeltaTailBegin % kDeltaUnitBytes == 0 && kWatchTailFirst - kDeltaHeadChunks == 128);
-static_assert(kDeltaHeadChunks == 30 && kDeltaChunks == 71 && d3d::kDeviceSnapshotSize <= 256 * kDeltaUnitBytes);
+static_assert(kDeltaHeadChunks == 30 && kDeltaChunks == 74 && d3d::kDeviceSnapshotSize <= 256 * kDeltaUnitBytes);
 // The delta chunks a list compares, as a mask (bit i % 64 of word i / 64).
 struct DeltaChunkMask {
   uint64_t w[2] = {};
@@ -411,7 +411,7 @@ constexpr DeltaChunkMask kDeltaReadMask = MaskOf(kDeltaReadChunks), kDeltaAllMas
 inline DeltaChunkMask TakeWatchMarks() {
   uint64_t (&d)[4] = g_me2_watch.dirty;
   constexpr uint64_t kHead = (uint64_t(1) << kDeltaHeadChunks) - 1;
-  // Device chunks 158..191 (word 2 bits 30..63) -> delta 30..63; 192..198 (word 3 bits 0..6) -> delta 64..70.
+  // Device chunks 158..191 (word 2 bits 30..63) -> delta 30..63; 192..201 (word 3 bits 0..9) -> delta 64..73.
   DeltaChunkMask m;
   m.w[0] = (d[0] & kHead) | (d[2] & ~kHead);
   m.w[1] = d[3] & ((uint64_t(1) << (kDeltaChunks - 64)) - 1);

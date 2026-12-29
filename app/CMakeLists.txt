@@ -36,13 +36,14 @@ if(TARGET sa2_codegen)
                 "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../tools/post_codegen.py")
 endif()
 
-# DAO2-NX: OFF until DA2's own Direct3D (XDK 11775) is mapped: the hooks still name DAO's functions (XDK 8276).
+# DAO2-NX (2026-12-29): ON: the hooks name DA2's own Direct3D (XDK 11775), and the Direct3D_CreateDevice hook checks
+# each function's code against da2_hook_map.h before it does anything.
 # Renut's hooks take over the game's own Direct3D (tools/da2_d3d_map.py, da2_hook_map.h, the
 # hooks in src/renut_engine/gpu/d3d/hooks). Off, the renderer runs (deko3d, overlay, presenter) without taking over any
 # guest function (src/renut_engine/gpu/banjo_renut_select.h), as milestone 1 did.
 # Only the renderer's object library and the app get it (below, after they exist), not the generated code: switching
 # it rebuilds the renderer alone.
-option(DA2_RENUT_GAME_HOOKS "Renut's Direct3D hooks take over the game's functions (DA2's hook map)" OFF)
+option(DA2_RENUT_GAME_HOOKS "Renut's Direct3D hooks take over the game's functions (DA2's hook map)" ON)
 
 set(MGR_SOURCES
     da2_src/da2_main.cpp
@@ -207,9 +208,9 @@ if(MGR_RENUT_RENDERER)
     target_include_directories(sa2 PRIVATE "${REXSDK_DIR}/thirdparty/stb")
     include(cmake/mgr_renut_gpu.cmake)
 endif()
-foreach(_dao_hooks_target IN ITEMS sa2 mgr_renut_gpu)
-    if(TARGET ${_dao_hooks_target})
-        target_compile_definitions(${_dao_hooks_target} PRIVATE RENUT_GAME_HOOKS=$<BOOL:${DA2_RENUT_GAME_HOOKS}>)
+foreach(_da2_hooks_target IN ITEMS sa2 mgr_renut_gpu)
+    if(TARGET ${_da2_hooks_target})
+        target_compile_definitions(${_da2_hooks_target} PRIVATE RENUT_GAME_HOOKS=$<BOOL:${DA2_RENUT_GAME_HOOKS}>)
     endif()
 endforeach()
 

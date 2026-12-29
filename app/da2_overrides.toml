@@ -273,6 +273,18 @@
 "0x82CF4658" = { name = "sub_82CF4658" }  # vtable: pointer at 0x82D115DC; folded into sub_82CF4580
 "0x82CF4670" = { name = "sub_82CF4670" }  # vtable: pointer at 0x82D115E0; folded into sub_82CF4580
 
+# The callers of setjmp (da2_codegen_flavor.toml): their saved registers must come back from the copied context.
+"0x826757B8" = { name = "sub_826757B8", share_registers = true }
+"0x82675B00" = { name = "sub_82675B00", share_registers = true }
+"0x82676790" = { name = "sub_82676790", share_registers = true }
+"0x82676988" = { name = "sub_82676988", share_registers = true }
+"0x826D0DC8" = { name = "sub_826D0DC8", share_registers = true }
+"0x826D1238" = { name = "sub_826D1238", share_registers = true }
+"0x82760510" = { name = "sub_82760510", share_registers = true }
+"0x82760670" = { name = "sub_82760670", share_registers = true }
+"0x828300C0" = { name = "sub_828300C0", share_registers = true }
+"0x82830690" = { name = "sub_82830690", share_registers = true }
+
 # sub_821AA388 (the C runtime's time formatting): a byte table at 0x821184D0 with 10 entries and no bounds check. Every
 # direct caller passes a constant 0-9; the generator read on past the table's end, into the next function's code.
 [[switch_tables]]

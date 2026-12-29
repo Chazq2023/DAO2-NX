@@ -28,5 +28,5 @@ export PATH="$DA2_TOOLCHAIN/venv/bin:$PATH"
 export DEVKITPRO=${DEVKITPRO:-/opt/devkitpro}
 
 for tool in "$DA2_LLVM/bin/clang++" "$DA2_TOOLCHAIN/venv/bin/cmake" "$DA2_TOOLCHAIN/venv/bin/ninja"; do
-  [ -x "$tool" ] || echo "dao env: missing $tool (see docs/plan.md, macOS toolchain)" >&2
+  [ -x "$tool" ] || echo "da2 env: missing $tool (see docs/plan.md, macOS toolchain)" >&2
 done

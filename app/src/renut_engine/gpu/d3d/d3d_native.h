@@ -103,6 +103,8 @@ inline i64 TruncateToI64(double value) {
 // the private fields are SA2's, N&B's value in brackets. Those marked "+N" are
 // placed by the shift of the fields around them and not read from SA2's code:
 // only the functions sa2-nx does not hook use them (tiling, command buffers).
+// DAO2-NX (2026-12-29): the values above 11344 are DA2's (tools/da2_d3d_map.py); d3d_native_state.cpp's own private
+// offsets are still N&B's: nothing DA2 runs reads them (the state setters are the game's own code).
 namespace off {
 constexpr u32 Ring = 0x30;                 // m_pRing
 constexpr u32 RingLimit = 0x34;            // m_pRingLimit
@@ -139,26 +141,26 @@ constexpr u32 Flags = 10940;               // bytes 11068-11071, see below [0x2A
 constexpr u32 Flags1 = 10941;
 constexpr u32 Flags2 = 10942;
 constexpr u32 Flags3 = 10943;
-constexpr u32 ScissorRect = 12684;         // SetScissorRect's RECT [0x3184] (SA2's Present)
-constexpr u32 IndexBuffer = 12444;         // [0x3094]
-constexpr u32 RenderTargets = 12448;       // [4] [0x3098]
-constexpr u32 DepthStencil = 12464;        // [0x30A8]
-constexpr u32 StreamSources = 12468;       // [16] [0x30AC]
-constexpr u32 StreamStrides = 12536;       // u8[16], stride / 4 [0x30F0]
-constexpr u32 Textures = 12552;            // [26] [0x3100]
-constexpr u32 Predication = 12716;         // tile predication of the next draws, ~0 none [0x31A4] +376
-constexpr u32 RunPredicationState = 12720; // [0x31A8] +376
-constexpr u32 PredicationSet = 12724;      // 1 while SetPredication's mask is non-zero [0x31AC] +376
-constexpr u32 TilingSurfaces = 12736;      // the 4 targets and depth BeginTiling bound [0x31B8] +376
-constexpr u32 TileCount = 12756;           // [0x31CC] +376
-constexpr u32 TileRects = 12760;           // D3DRECT[TileCount] [0x31D0] +376
-constexpr u32 TileOrigins = 13000;         // per tile, x & ~31, y & ~31 [0x32C0] +376
-constexpr u32 TilingExtent = 13188;        // widest and tallest tile edge [0x337C] +376
-constexpr u32 CommandBuffer = 13516;       // the D3DCommandBuffer being recorded [0x34CC]
-constexpr u32 SideBuffer = 16728;          // [0x4158] (sub_8255BE40)
-constexpr u32 AutoDepthStencil = 14824;    // InitializePresentationParameters' surfaces [0x39E8]
-constexpr u32 AutoFrontBuffer = 14828;     // [0x39EC] (SA2's Present)
-constexpr u32 AutoBackBuffer = 14832;      // [0x39F0] (SA2's Present)
+constexpr u32 ScissorRect = 12852;         // SetScissorRect's RECT [0x3184] (SA2's Present)
+constexpr u32 IndexBuffer = 12612;         // [0x3094]
+constexpr u32 RenderTargets = 12616;       // [4] [0x3098]
+constexpr u32 DepthStencil = 12632;        // [0x30A8]
+constexpr u32 StreamSources = 12636;       // [16] [0x30AC]
+constexpr u32 StreamStrides = 12704;       // u8[16], stride / 4 [0x30F0]
+constexpr u32 Textures = 12720;            // [26] [0x3100]
+constexpr u32 Predication = 12884;         // tile predication of the next draws, ~0 none [0x31A4] +376
+constexpr u32 RunPredicationState = 12888; // [0x31A8] +376
+constexpr u32 PredicationSet = 12892;      // 1 while SetPredication's mask is non-zero [0x31AC] +376
+constexpr u32 TilingSurfaces = 12904;      // the 4 targets and depth BeginTiling bound [0x31B8] +376
+constexpr u32 TileCount = 12924;           // [0x31CC] +376
+constexpr u32 TileRects = 12928;           // D3DRECT[TileCount] [0x31D0] +376
+constexpr u32 TileOrigins = 13168;         // per tile, x & ~31, y & ~31 [0x32C0] +376
+constexpr u32 TilingExtent = 13356;        // widest and tallest tile edge [0x337C] +376
+constexpr u32 CommandBuffer = 13728;       // the D3DCommandBuffer being recorded [0x34CC]
+constexpr u32 SideBuffer = 16944;          // [0x4158] (sub_8255BE40)
+constexpr u32 AutoDepthStencil = 15036;    // InitializePresentationParameters' surfaces [0x39E8]
+constexpr u32 AutoFrontBuffer = 15040;     // [0x39EC] (SA2's Present)
+constexpr u32 AutoBackBuffer = 15044;      // [0x39F0] (SA2's Present)
 }  // namespace off
 
 // Flags (11068; N&B 0x2ABC) bits: 0x01 the draws that follow run in each tile's pass,

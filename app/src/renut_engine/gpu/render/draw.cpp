@@ -5189,7 +5189,7 @@ void EdramDepthReloadLocked(const GuestDevice &device, u32 texture_mask, const T
         RGPU_WARN("[da2] EDRAM depth reload: no pipeline for depth format {}", int(z->format));
       return;
     }
-    pipeline->setName("dao EDRAM depth reload");
+    pipeline->setName("da2 EDRAM depth reload");
   }
   static const uint32_t kProfileLabel = gpu_profile::Label("EDRAM depth reload");
   gpu_profile::Mark(s, kProfileLabel);
@@ -5296,28 +5296,30 @@ uint64_t g_texture_push_seq = 0, g_texture_push_count = 0;
 // index buffer, targets, streams, strides and textures, 12416-12671 [72-75, 12800-13055]. The shader pointers (12700,
 // 12704) are past them: a new shader is a changed chunk, the full path.
 constexpr u32 kFastHeadFirst = 1728, kFastHeadCount = 48;    // chunk 27's texture fetch slots 24-25, before the vertex fetches
-constexpr u32 kFastDeclFirst = 11776, kFastDeclCount = 64;   // chunk 56 whole (the vertex declaration word is in it)
-constexpr u32 kFastTailFirst = 12416, kFastTailCount = 256;  // chunks 66-69: index buffer, targets, streams, strides, textures
-constexpr u32 kFastStreamsGap = 12532;  // the 4 bytes between the stream sources and the strides
+// DAO2-NX (2026-12-29): DA2's device (XDK 11775) has these fields 168 bytes later: the declaration word at 11992 in chunk
+// 59, the index buffer, targets, streams, strides and textures at 12612-12823 in chunks 69-72, the shaders at 12868.
+constexpr u32 kFastDeclFirst = 11968, kFastDeclCount = 64;   // chunk 59 whole (the vertex declaration word is in it)
+constexpr u32 kFastTailFirst = 12608, kFastTailCount = 256;  // chunks 69-72: index buffer, targets, streams, strides, textures
+constexpr u32 kFastStreamsGap = 12700;  // the 4 bytes between the stream sources and the strides
 static_assert(ChainChunkOf(1727) == 26 && ChainChunkOf(kFastHeadFirst) == 27 && ChainChunkOf(1919) == 29 &&
               kChainHeadChunks == 30);
-static_assert(ChainChunkOf(kFastDeclFirst) == 56 && ChainChunkOf(kFastDeclFirst + kFastDeclCount - 1) == 56 &&
-              ChainChunkOf(kFastDeclFirst - 1) == 55 && ChainChunkOf(kFastDeclFirst + kFastDeclCount) == 57);
-static_assert(ChainChunkOf(kFastTailFirst) == 66 && ChainChunkOf(kFastTailFirst - 1) == 65 &&
-              ChainChunkOf(kFastTailFirst + kFastTailCount - 1) == 69 &&
-              ChainChunkOf(kFastTailFirst + kFastTailCount) == 70);
+static_assert(ChainChunkOf(kFastDeclFirst) == 59 && ChainChunkOf(kFastDeclFirst + kFastDeclCount - 1) == 59 &&
+              ChainChunkOf(kFastDeclFirst - 1) == 58 && ChainChunkOf(kFastDeclFirst + kFastDeclCount) == 60);
+static_assert(ChainChunkOf(kFastTailFirst) == 69 && ChainChunkOf(kFastTailFirst - 1) == 68 &&
+              ChainChunkOf(kFastTailFirst + kFastTailCount - 1) == 72 &&
+              ChainChunkOf(kFastTailFirst + kFastTailCount) == 73);
 static_assert(d3d::kDeviceOffsetVertexDeclaration >= kFastDeclFirst &&
               d3d::kDeviceOffsetVertexDeclaration + 4 <= kFastDeclFirst + kFastDeclCount);
-static_assert(d3d::kDeviceOffsetIndexBuffer == 12444 && d3d::kDeviceOffsetRenderTargets == 12448 &&
-              d3d::kDeviceOffsetDepthStencil == 12464 && d3d::kDeviceOffsetStreamSources == 12468 &&
-              d3d::kDeviceOffsetStreamSources + 4 * 16 == kFastStreamsGap && d3d::kDeviceOffsetStreamStrides == 12536 &&
-              d3d::kDeviceOffsetTextures == 12552 &&
+static_assert(d3d::kDeviceOffsetIndexBuffer == 12612 && d3d::kDeviceOffsetRenderTargets == 12616 &&
+              d3d::kDeviceOffsetDepthStencil == 12632 && d3d::kDeviceOffsetStreamSources == 12636 &&
+              d3d::kDeviceOffsetStreamSources + 4 * 16 == kFastStreamsGap && d3d::kDeviceOffsetStreamStrides == 12704 &&
+              d3d::kDeviceOffsetTextures == 12720 &&
               d3d::kDeviceOffsetIndexBuffer >= kFastTailFirst &&
               d3d::kDeviceOffsetTextures + 4 * d3d::kTextureFetchSlots <= kFastTailFirst + kFastTailCount &&
               d3d::kDeviceOffsetPixelShader >= kFastTailFirst + kFastTailCount &&
               d3d::kDeviceOffsetVertexShader >= kFastTailFirst + kFastTailCount);
-constexpr uint64_t kFastAllowed0 = (1ull << 27) | (1ull << 28) | (1ull << 29) | (1ull << 56);
-constexpr uint64_t kFastAllowed1 = (1ull << (66 - 64)) | (1ull << (67 - 64)) | (1ull << (68 - 64)) | (1ull << (69 - 64));
+constexpr uint64_t kFastAllowed0 = (1ull << 27) | (1ull << 28) | (1ull << 29) | (1ull << 59);
+constexpr uint64_t kFastAllowed1 = (1ull << (69 - 64)) | (1ull << (70 - 64)) | (1ull << (71 - 64)) | (1ull << (72 - 64));
 
 struct DrawFastPathState {
   uint64_t seq = 0;
@@ -5743,7 +5745,7 @@ bool DrawStateLocked(const u8 *device_state, const DrawCall &call, const ReplayC
   const ChainHint &chain = g_chain_hint;
   Targets targets;
   bool targets_reused = false;
-  if (targets_reuse_on && chain.seq && chain.seq == g_targets_reuse.seq + 1 && !ChainChanged(chain, 12448, 12467) /*me2: RenderTargets+DepthStencil*/ &&
+  if (targets_reuse_on && chain.seq && chain.seq == g_targets_reuse.seq + 1 && !ChainChanged(chain, d3d::kDeviceOffsetRenderTargets, d3d::kDeviceOffsetDepthStencil + 3) &&
       g_targets_reuse.epoch == SurfaceEpochLocked()) {
     targets_reused = true;
     for (u32 i = 0; targets_reused && i <= d3d::kMaxRenderTargets; ++i) {
@@ -5869,7 +5871,7 @@ bool DrawStateLocked(const u8 *device_state, const DrawCall &call, const ReplayC
   // texture's header words the same. The memo hit's work is done again for each slot (its transitions and counters).
   TexturesReuse &treuse = g_treuse;  // ME2 (me2_renut_draw_fastpath): at file scope, the fast path moves its seq
   bool textures_reused = targets_reuse_on && chain.seq && chain.seq == treuse.seq + 1 && treuse.mask == texture_mask &&
-                         !ChainChanged(chain, 1152, 1775) && !ChainChanged(chain, 12552, 12655) /*me2: Textures[26]*/ &&
+                         !ChainChanged(chain, 1152, 1775) && !ChainChanged(chain, d3d::kDeviceOffsetTextures, d3d::kDeviceOffsetTextures + 4 * d3d::kTextureFetchSlots - 1) &&
                          treuse.frame == TextureFrameLocked() && treuse.epoch == g_texture_epoch &&
                          treuse.depth_epoch == g_depth_epoch && treuse.depth == targets.depth;
   for (u32 r = 0; textures_reused && r < d3d::kTextureFetchSlots; ++r) {
@@ -7323,10 +7325,11 @@ void ClearStateLocked(const u8 *device_state, u32 flags, const ClearRect *rect,
   if (!GatherTargets(device, targets))
     return;
 
-  // D3D clamps clears to the viewport (CDevice viewport floats at 0x3168).
+  // D3D clamps clears to the viewport (CDevice viewport floats x, y, width, height at 12824: DA2's SetViewport
+  // sub_8261AAB8 stores them).
   ClearRect r = rect ? *rect : ClearRect{0, 0, int32_t(targets.width), int32_t(targets.height)};
-  float vx = device.F32(0x3168), vy = device.F32(0x316C);
-  float vw = device.F32(0x3170), vh = device.F32(0x3174);
+  float vx = device.F32(12824), vy = device.F32(12828);
+  float vw = device.F32(12832), vh = device.F32(12836);
   // ME2 (2026-11-12, backported from the Dunwall port, RenderDoc 2513 / 2622 there: characters' shadows came and went
   // with the camera): UE3 draws up to three characters' shadows into regions of one depth target, clearing each region
   // (Clear without rects: the viewport) before drawing it. The CDevice floats read above are N&B's offset (0x3168), which

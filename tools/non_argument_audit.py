@@ -41,9 +41,9 @@ ALL = (1 << len(NAMES)) - 1
 vol_ctx = re.compile(r'\bctx\.(' + VOL_REG + r')\b')
 tok = re.compile(r'(?<![.\w])(' + VOL_REG + r')\b')
 fn_re = re.compile(r'^DEFINE_REX_FUNC\(([A-Za-z_][A-Za-z0-9_]*)\) \{$')
-lab_re = re.compile(r'^(loc_[0-9A-F]+):$')
-goto_re = re.compile(r'^goto (loc_[0-9A-F]+);$')
-ifgoto_re = re.compile(r'^if \(.*\) goto (loc_[0-9A-F]+);$')
+lab_re = re.compile(r'^(loc_\w+):$')
+goto_re = re.compile(r'^goto (loc_\w+);$')
+ifgoto_re = re.compile(r'^if \(.*\) goto (loc_\w+);$')
 decl_re = re.compile(r'^(?:PPCRegister|PPCXERRegister|PPCCRRegister|PPCVRegister|PPCFPRegister|uint32_t|uint64_t|'
                      r'PPCContext)\b')
 local_decl = re.compile(r'^\t(?:PPCRegister|PPCVRegister) (' + VOL_REG + r')\{\};$', re.M)
@@ -61,6 +61,39 @@ sync_back = re.compile(r'^(\w+) = ctx\.\1;$')
 sync_restore = re.compile(r'^ctx\.(\w+) = s_\1;$')
 
 WITH_OPTION = '--with-option' in sys.argv
+
+# DAO2-NX (2026-12-29): the macros of the post-codegen steps (tools/post_codegen.py) as the statements they stand for.
+# Read as they are, `REX_LR_READ(r12)` (mflr r12) counted as a read of r12 in every function.
+MACROS = [
+    (re.compile(r'^REX_(?:DEAD_LR_SAVE|CHAIN_STORE|DEAD_SAVE)\((.*)\);$'), r'\1;'),
+    (re.compile(r'^REX_LR_READ\(([\w.]+)\);$'), r'\1.u64 = ctx.lr;'),
+    (re.compile(r'^REX_LR_WRITE\(([\w.]+)\);$'), r'ctx.lr = \1.u64;'),
+    (re.compile(r'^REX_(?:FNEG|FABS|FNABS)\(([\w.]+), ([\w.]+)\);$'), r'\1.u64 = \2.u64;'),
+    (re.compile(r'^REX_LOOP_IN\((\w+), ([\w.]+)\);$'), r'\1.u64 = \2.u64;'),
+    (re.compile(r'^REX_LOOP_OUT\((\w+), ([\w.]+)\);$'), r'\2.u64 = \1.u64;'),
+    (re.compile(r'^REX_LOOP_LOCAL\(\w+, \w+, [\w.]+\);$'), ''),
+    # leaf_locals.py: l_r11 is r11 for the whole function
+    (re.compile(r'^REX_LEAF_LOCAL\(\w+, \w+, [\w.]+\);$'), ''),
+    (re.compile(r'^REX_LEAF_STORE\(\w+, [\w.]+\);$'), ''),
+]
+leaf_name = re.compile(r'\bl_(' + VOL_REG + r')\b')
+# leaf_locals.py's return: { REX_LEAF_STORE(...); ... return; }, alone or behind an if
+leaf_return = re.compile(r'^\{ REX_LEAF_STORE\(.* return; \}$')
+leaf_if_return = re.compile(r'^(if \(.*\)) \{ REX_LEAF_STORE\(.* return; \}$')
+
+
+def expand(s):
+    if leaf_return.match(s):
+        return 'return;'
+    s = leaf_if_return.sub(r'\1 return;', s)
+    if 'l_' in s:
+        s = leaf_name.sub(r'\1', s)
+    if s.startswith('REX_'):
+        for rx, to in MACROS:
+            s, n = rx.subn(to, s)
+            if n:
+                break
+    return s
 
 
 def norm(s, ctx_mode):
@@ -146,7 +179,7 @@ class Func:
         ctx_mode = not self.localizes
         raw = []
         for ln in body:
-            s = ln.strip()
+            s = expand(ln.strip())
             if not s or s.startswith('//') or s.startswith('REX_FUNC_PROLOGUE'):
                 continue
             if decl_re.match(s) and s.endswith('{};'):

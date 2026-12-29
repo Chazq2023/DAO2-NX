@@ -47,7 +47,7 @@ using namespace renut::gpu;
 // N&B's XMemFree (0x822399D8), its own allocator (not D3D code): for the
 // memory of resources N&B's code allocated itself. sa2-nx: SA2's XMemFree
 // (sub_827156A8, what SA2's D3DResource_Destroy calls).
-REX_IMPORT(__imp__sub_826D0100, GameXMemFree, void(u32, u32));  // DAO-NX: DAO's free (D3DResource_Destroy sub_82D8F860 calls it; ME2's sub_82C4B2D8)
+REX_IMPORT(__imp__sub_824A8EA8, GameXMemFree, void(u32, u32));  // DAO-NX: DAO's free (D3DResource_Destroy sub_82627C98 calls it; ME2's sub_82C4B2D8)
 // The kernel's physical memory, as XPhysicalAlloc / XPhysicalFree use it.
 REX_IMPORT(__imp__MmAllocatePhysicalMemoryEx, MmAllocatePhysicalMemoryEx,
            u32(u32, u32, u32, u32, u32, u32));
@@ -1696,8 +1696,8 @@ u32 AddRefResource(u32 resource) {
 // queued before that uses them, then SA2's own D3DResource_Destroy waits for the resource's fence (through the hooked
 // BlockOnFence: the render thread is then past it) and frees it.
 
-// void D3DResource_Destroy(D3DResource*) [sub_82D8F860; ME2 sub_82A8E7A0; N&B 0x822084F0; MGR 826AA358]
-BANJO_RENUT_HOOK_RAW(sub_82D8F860) {
+// void D3DResource_Destroy(D3DResource*) [sub_82627C98; ME2 sub_82A8E7A0; N&B 0x822084F0; MGR 826AA358]
+BANJO_RENUT_HOOK_RAW(sub_82627C98) {
   const u32 resource = ctx.r3.u32;
   render_thread::Queue([resource] {
     ReleaseHostSurfaceLocked(resource);
@@ -1705,10 +1705,10 @@ BANJO_RENUT_HOOK_RAW(sub_82D8F860) {
     ReleaseGuestShaderLocked(resource);
     ReleaseGuestDeclarationLocked(resource);
   });
-  __imp__sub_82D8F860(ctx, base);
+  __imp__sub_82627C98(ctx, base);
 }
 
 // ---------------------------------------------------------------------------
-// DAO-NX: occlusion queries (Issue sub_82D90AA0, GetData sub_82D90D28) are app/da2_src/da2_occlusion.cpp
+// DAO-NX: occlusion queries (Issue sub_82624FB8, GetData sub_82625268) are app/da2_src/da2_occlusion.cpp
 // (2026-12-29, gpu-occlusion: real answers from host queries, after Lazarus's me2_occlusion.cpp).
 // ---------------------------------------------------------------------------
