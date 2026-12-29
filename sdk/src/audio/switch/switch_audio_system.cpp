@@ -12,6 +12,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 
@@ -32,6 +33,7 @@ extern "C" void RexSwitchPerfMax(unsigned id, u64 value);
 REXCVAR_DECLARE(uint32_t, switch_audio_core_mask);  // system/xthread.cpp
 
 REXCVAR_DEFINE_BOOL(audio_mute, false, "Audio", "Mute audio output");
+REXCVAR_DECLARE(double, audio_boost_db);  // audio/downmix.cpp
 REXCVAR_DEFINE_BOOL(audio_switch_pump, true, "Audio",
                     "Ask the game for one frame every 5.333 ms (187.5 Hz pump, like "
                     "MarathonRecomp-NX) instead of 4 in a row when each audout buffer is consumed, which "
@@ -93,6 +95,93 @@ constexpr u64 kWaitTimeoutNs = 100'000'000;
 constexpr u64 kPumpIntervalNs = 1'000'000'000ull * SwitchAudioDriver::kChannelSamples / 48000;
 constexpr size_t kTargetQueuedFrames = 6;
 constexpr size_t kMinQueuedFrames = 2;
+
+// DAO-NX (2026-12-29, audio_boost_db): the whole mix louder, its loudest moments held under a ceiling.
+//
+// Why it was quiet: the 5.1 fold scales everything by 0.586 (-4.6 dB, StereoFold::scale) so that it can never clip,
+// and in four handheld sessions (runs 22, 28-30) the loudest sample of each 10 s window averaged only 0.17-0.34 of full
+// scale (the highest 0.62), with not one sample clipped. So there is room for +6 to +10 dB, with a limiter for the few
+// moments that would go over: they are turned down for a moment instead of being clipped (clipping crackles).
+//
+// A look-ahead peak limiter, the same gain on both channels. Each sample's need is w = min(1, ceiling / its peak after
+// the boost). The gain applied is the minimum of w over the last kLookahead samples, averaged over the last kLookahead
+// of those minimums, and the sound is delayed by kLookahead - 1 samples: every minimum in that average includes the
+// outgoing sample's own w, so no sample passes the ceiling, and the gain falls in a 1.3 ms ramp ahead of a peak rather
+// than in a step. It comes back up through a 150 ms release. A change of boost (the menu) ramps in over ~40 ms.
+// It always runs: with no boost and the mix under the ceiling (all of the sessions above) it only delays the sound by
+// 1.3 ms, so turning the boost on or off never jumps.
+class BoostLimiter {
+ public:
+  static constexpr size_t kLookahead = 64;      // 1.33 ms at 48 kHz
+  static constexpr float kCeiling = 0.944f;     // -0.5 dB below full scale
+  static constexpr float kRelease = 1.0f / 7200.0f;  // ~150 ms back up
+  static constexpr float kBoostRamp = 1.0f / 2000.0f;  // ~40 ms to a new boost
+
+  // In place, 'frames' stereo pairs.
+  void Process(float* stereo, size_t frames, float boost_target) {
+    for (size_t i = 0; i < frames; ++i) {
+      boost_ += (boost_target - boost_) * kBoostRamp;
+      const float l = (std::isfinite(stereo[2 * i]) ? stereo[2 * i] : 0.0f) * boost_;
+      const float r = (std::isfinite(stereo[2 * i + 1]) ? stereo[2 * i + 1] : 0.0f) * boost_;
+      const float peak = std::max(std::fabs(l), std::fabs(r));
+      peak_in_ = std::max(peak_in_, peak);
+      want_[pos_] = peak > kCeiling ? kCeiling / peak : 1.0f;
+      float least = 1.0f;
+      for (float w : want_)
+        least = std::min(least, w);
+      sum_ += double(least) - double(mins_[pos_]);
+      mins_[pos_] = least;
+      const float average = float(sum_ / double(kLookahead));
+      gain_ = average < gain_ ? average : gain_ + (average - gain_) * kRelease;
+      lowest_gain_ = std::min(lowest_gain_, gain_);
+      limited_ += gain_ < 0.999f ? 1 : 0;
+      // In, then the sample kLookahead - 1 behind out (the next slot of the ring).
+      delay_[2 * pos_] = l;
+      delay_[2 * pos_ + 1] = r;
+      pos_ = (pos_ + 1) % kLookahead;
+      stereo[2 * i] = delay_[2 * pos_] * gain_;
+      stereo[2 * i + 1] = delay_[2 * pos_ + 1] * gain_;
+    }
+    // The running sum again from its terms, so rounding cannot build up.
+    sum_ = 0.0;
+    for (float m : mins_)
+      sum_ += double(m);
+    processed_ += frames;
+  }
+
+  // Every ~10 s while a boost is on: how loud the mix got and how much the limiter took off.
+  void Report(float boost_db) {
+    if (processed_ < 48000u * 10u)
+      return;
+    if (boost_db > 0.0f)
+      REXLOG_INFO("[audio] boost +{:.0f} dB: loudest {:.2f} of full scale after the boost; the limiter turned it down "
+                  "by up to {:.1f} dB, {:.1f} % of the time",
+                  boost_db, peak_in_, -20.0f * std::log10(std::max(lowest_gain_, 1e-4f)),
+                  100.0 * double(limited_) / double(processed_));
+    processed_ = limited_ = 0;
+    peak_in_ = 0.0f;
+    lowest_gain_ = 1.0f;
+  }
+
+ private:
+  std::array<float, kLookahead * 2> delay_{};
+  std::array<float, kLookahead> want_ = Ones();
+  std::array<float, kLookahead> mins_ = Ones();
+  double sum_ = double(kLookahead);
+  size_t pos_ = 0;
+  float gain_ = 1.0f;
+  float boost_ = 1.0f;
+  // Report.
+  uint64_t processed_ = 0, limited_ = 0;
+  float peak_in_ = 0.0f, lowest_gain_ = 1.0f;
+
+  static constexpr std::array<float, kLookahead> Ones() {
+    std::array<float, kLookahead> a{};
+    for (float& v : a)
+      v = 1.0f;
+    return a;
+  }
+};
 
 }  // namespace
 
@@ -192,6 +281,7 @@ struct SwitchAudioSystem::Output {
   std::array<AudioOutBuffer, kBufferCount> buffers{};
   std::array<s16*, kBufferCount> samples{};
   std::array<float, kBufferSamples * 2> mix{};
+  BoostLimiter limiter;  // audio_boost_db, on this thread only
 };
 
 std::unique_ptr<AudioSystem> SwitchAudioSystem::Create(
@@ -348,6 +438,21 @@ void SwitchAudioSystem::FillAndAppend(size_t buffer_index) {
         }
       }
     }
+  }
+  // DAO-NX (2026-12-29): audio_boost_db (BoostLimiter), before the conversion and the counters below, which so see
+  // what is played.
+  {
+    const float boost_db = float(std::clamp(REXCVAR_GET(audio_boost_db), 0.0, 12.0));
+    static float logged_db = -1.0f;
+    if (boost_db != logged_db) {
+      logged_db = boost_db;
+      if (boost_db > 0.0f)
+        REXLOG_INFO("[audio] boost +{:.1f} dB, with the limiter (audio_boost_db)", boost_db);
+      else
+        REXLOG_INFO("[audio] boost off (audio_boost_db)");
+    }
+    output.limiter.Process(output.mix.data(), kBufferSamples, std::pow(10.0f, boost_db / 20.0f));
+    output.limiter.Report(boost_db);
   }
   s16* samples = output.samples[buffer_index];
   bool pcm_nonzero = false;

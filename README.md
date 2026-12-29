@@ -338,8 +338,10 @@ letters). To have A and B by position too, put `input_p1_a = "B"` and `input_p1_
 | **+** / **−** | Start / Back | | **L + R + −** | DAO2-NX options |
 
 **L + R + −** opens the port's own options at any time: shadow quality, the render resolution for handheld and TV
-(upscaled with FSR), FXAA on or off, dynamic resolution (down to 480p handheld / 540p docked when a scene is heavy) and
-a frame-rate counter. **Save** writes your choices to `sdmc:/switch/da2-nx/da2.toml`.
+(upscaled with FSR), FXAA on or off, dynamic resolution (down to 480p handheld / 540p docked when a scene is heavy),
+an **audio boost** (Medium +6 dB or High +10 dB, for the handheld's speakers; a limiter turns the loudest moments down
+instead of letting them crackle) and a frame-rate counter. **Save** writes your choices to
+`sdmc:/switch/da2-nx/da2.toml`.
 
 ## FAQ
 

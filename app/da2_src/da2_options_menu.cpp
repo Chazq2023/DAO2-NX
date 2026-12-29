@@ -25,6 +25,11 @@
 // height while it is on. The user, the same day: "Might also be a good idea to add a toggle for FXAA on/off": an
 // "Anti-aliasing" row (me2_renut_fxaa, FXAA on the scene before FSR's upscale; on unless turned off; off saves ~1.4 ms
 // of GPU at 540p handheld, run 29).
+// The user, 2026-12-29, for DAO-NX: "audio boost, is this possible to boost the audio? It can be a little quiet in
+// handheld", then for this port: "implement the exact same feature for DAO2-NX": an "Audio boost" row (audio_boost_db,
+// the SDK's Switch output: Off 0, Medium +6, High +10 dB, with a limiter so the loudest moments are turned down instead
+// of clipped; audio/switch/switch_audio_system.cpp BoostLimiter). It applies at once on Save, in both modes, and is
+// saved like the others.
 //
 // The SDK's menus are recorded on the UI thread by Renut's overlay pump (app_integration.cpp, every 16 ms while one
 // exists) and drawn over the finished frame at Present; everything here runs on the UI thread.
@@ -73,6 +78,7 @@ REXCVAR_DECLARE(int32_t, sa2_render_height_docked);
 REXCVAR_DECLARE(int32_t, banjo_renut_ab_target);  // renut_engine/gpu/banjo_renut_tuning.cpp
 REXCVAR_DECLARE(bool, da2_dynamic_resolution);     // da2_dynamic_resolution.cpp
 REXCVAR_DECLARE(bool, me2_renut_fxaa);             // renut_engine/gpu/render/textures.cpp
+REXCVAR_DECLARE(double, audio_boost_db);           // the SDK's audio/downmix.cpp
 
 namespace da2::options {
 
@@ -111,6 +117,14 @@ constexpr const char* kRetiredKeys[] = {"renut_fsr_sharpness"};
 constexpr int32_t kHandheldHeights[3] = {480, 540, 720};
 constexpr int32_t kDockedHeights[3] = {540, 720, 1080};
 
+// The audio boosts offered (audio_boost_db, dB).
+struct Boost {
+  const char* label;
+  int32_t db;
+  const char* name;
+};
+constexpr Boost kBoosts[] = {{"Off##boost", 0, "off"}, {"Medium##boost", 6, "+6 dB"}, {"High##boost", 10, "+10 dB"}};
+
 // The performance tests (banjo_renut_ab_target): each switches its part off and on every 4 s (banjo_renut_ab_s) and the
 // log's "[renut A/B]" line compares the two halves.
 struct PerfTest {
@@ -132,6 +146,7 @@ struct Choices {
   bool fps = false;        // da2_show_fps
   bool dynamic = false;    // da2_dynamic_resolution
   bool fxaa = true;        // me2_renut_fxaa
+  int32_t boost_db = 0;    // audio_boost_db
   int32_t perf_test = 0;   // banjo_renut_ab_target: applied, never written
 
   static Choices Current() {
@@ -143,6 +158,7 @@ struct Choices {
     c.fps = REXCVAR_GET(da2_show_fps);
     c.dynamic = REXCVAR_GET(da2_dynamic_resolution);
     c.fxaa = REXCVAR_GET(me2_renut_fxaa);
+    c.boost_db = int32_t(std::lround(REXCVAR_GET(audio_boost_db)));
     return c;
   }
 
@@ -155,6 +171,7 @@ struct Choices {
         {"da2_show_fps", fps ? "true" : "false"},
         {"da2_dynamic_resolution", dynamic ? "true" : "false"},
         {"me2_renut_fxaa", fxaa ? "true" : "false"},
+        {"audio_boost_db", fmt::format("{:.1f}", double(boost_db))},
     };
   }
 };
@@ -324,7 +341,7 @@ class OptionsDialog final : public rex::ui::ImGuiDialog {
     ImFont* const font = LargeFont(io);
     ImFont* const small_font = SmallFont(io);
     const float unit = io.DisplaySize.y / 720.0f;
-    const ImVec2 window_size(920.0f * unit, 708.0f * unit);  // seven rows and the help text above Save
+    const ImVec2 window_size(920.0f * unit, 708.0f * unit);  // eight rows and the help text above Save
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always,
                             ImVec2(0.5f, 0.5f));
     ImGui::SetNextWindowSize(window_size);
@@ -336,7 +353,7 @@ class OptionsDialog final : public rex::ui::ImGuiDialog {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 10.0f * unit);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.0f * unit);
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 8.0f * unit);
-    // 7 high: seven rows of 44 + 2 x 7 from y 74 end at 480; two lines of help text end near 530, Save starts at 626.
+    // 7 high: eight rows of 44 + 2 x 7 from y 74 end at 538; three lines of help text end near 612, Save starts at 626.
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(12.0f * unit, 7.0f * unit));
     ImGui::Begin("##da2-options", nullptr,
                  ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
@@ -351,7 +368,7 @@ class OptionsDialog final : public rex::ui::ImGuiDialog {
     ImGui::Spacing();
 
     const float label_width = 330.0f * unit;  // "Resolution handheld" is ~276 px at 30 px
-    const ImVec2 button(118.0f * unit, 44.0f * unit);  // 44 high: seven rows, the help text and Save fit in 708
+    const ImVec2 button(118.0f * unit, 44.0f * unit);  // 44 high: eight rows, the help text and Save fit in 708
 
     Row("Shadows", label_width);
     Choice("Normal##shadow", choices_.shadow == 0, ImVec2(170.0f * unit, button.y), [&] { choices_.shadow = 0; });
@@ -384,6 +401,13 @@ class OptionsDialog final : public rex::ui::ImGuiDialog {
     ImGui::SameLine();
     Choice("On##dynamic", choices_.dynamic, button, [&] { choices_.dynamic = true; });
 
+    Row("Audio boost", label_width);
+    for (size_t i = 0; i < std::size(kBoosts); ++i) {
+      if (i)
+        ImGui::SameLine();
+      Choice(kBoosts[i].label, choices_.boost_db == kBoosts[i].db, button, [&, i] { choices_.boost_db = kBoosts[i].db; });
+    }
+
     Row("Frame rate", label_width);
     Choice("Hidden##fps", !choices_.fps, button, [&] { choices_.fps = false; });
     ImGui::SameLine();
@@ -403,7 +427,8 @@ class OptionsDialog final : public rex::ui::ImGuiDialog {
     ImGui::PushTextWrapPos(window_size.x - 28.0f * unit);
     ImGui::TextUnformatted(
         "FXAA off: a little faster and sharper, with more jagged edges. Dynamic resolution drops to 480p handheld / "
-        "540p TV only while the GPU cannot keep 30 fps.");
+        "540p TV only while the GPU cannot keep 30 fps. Audio boost: Medium +6 dB, High +10 dB; the loudest moments "
+        "are turned down a little instead of crackling.");
     ImGui::PopTextWrapPos();
     ImGui::PopStyleColor();
     if (!error_.empty())
@@ -484,14 +509,19 @@ class OptionsDialog final : public rex::ui::ImGuiDialog {
     const bool written = !g_config_path.empty() && WriteConfig(g_config_path, entries, error);
     if (g_config_path.empty())
       error = "no configuration file";
+    const char* boost_name = "custom";
+    for (const Boost& boost : kBoosts)
+      if (boost.db == choices_.boost_db)
+        boost_name = boost.name;
     const char* perf_name = "?";
     for (const PerfTest& test : kPerfTests)
       if (test.target == choices_.perf_test)
         perf_name = test.name;
-    REXLOG_INFO("[da2-options] saved: shadows {}, handheld {}p, TV {}p, FXAA {}, dynamic resolution {}, frame rate {}, "
-                "performance test {}; {}",
+    REXLOG_INFO("[da2-options] saved: shadows {}, handheld {}p, TV {}p, FXAA {}, dynamic resolution {}, audio boost {}, "
+                "frame rate {}, performance test {}; {}",
                 choices_.shadow ? "low" : "normal", choices_.handheld, choices_.docked, choices_.fxaa ? "on" : "off",
-                choices_.dynamic ? "on" : "off", choices_.fps ? "shown" : "hidden", perf_name, written ? "written to " + g_config_path.string() : "NOT written: " + error);
+                choices_.dynamic ? "on" : "off", boost_name, choices_.fps ? "shown" : "hidden", perf_name,
+                written ? "written to " + g_config_path.string() : "NOT written: " + error);
     error_ = written ? std::string() : error;
     return written;
   }

@@ -11,6 +11,14 @@
 #include <mutex>
 
 #include <rex/audio/downmix.h>
+#include <rex/cvar.h>
+
+// DAO-NX (2026-12-29): the user: "audio boost, is this possible to boost the audio? It can be a little quiet in
+// handheld". Read by the Switch output (audio/switch/switch_audio_system.cpp, BoostLimiter) for every buffer, so the
+// options menu (L+R+Minus) changes it while the game runs.
+REXCVAR_DEFINE_DOUBLE(audio_boost_db, 0.0, "Audio",
+                      "Switch output: the whole mix louder by this many dB (0 to 12; the options menu offers 0, 6 "
+                      "and 10), with a limiter that turns the loudest moments down instead of letting them clip");
 
 namespace rex::audio {
 namespace {
